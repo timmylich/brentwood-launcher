@@ -1,0 +1,50 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+      - run: python package_linux.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*.tar.gz
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: rustup toolchain install nightly-2026-11-15-x86_64-pc-windows-gnu --profile minimal --component rust-src --force-non-host
+      - run: choco install nsis -y --no-progress
+      - run: |
+          $env:PATH = "C:\mingw64\bin;${env:ProgramFiles(x86)}\NSIS;$env:PATH"
+          $env:CC = "gcc"
+          $env:AR = "ar"
+          .\release.ps1 -Test
+      # Not Authenticode-signed. Update manifests are signed offline, see docs/technical.md.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: |
+            dist/BWP-Setup.exe
+            target/release/sfrp.exe

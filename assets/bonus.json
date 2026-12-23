@@ -1,0 +1,1620 @@
+[
+  {
+    "id": "fps",
+    "title": "Без постобработки",
+    "description": "Отключает постэффекты через MixSets.",
+    "activation": [],
+    "warnings": [
+      "Лаунчер отключит skygfx.asi. Возможны сбои других графических модов."
+    ],
+    "dependencies": [
+      "MixSets.asi"
+    ],
+    "ini": [
+      {
+        "file": "MixSets.ini",
+        "section": "Experimental",
+        "key": "NoPostFx",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 1
+      }
+    ],
+    "conflicts": [
+      "proper",
+      "shadow"
+    ],
+    "disableBase": [
+      "skygfx.asi"
+    ],
+    "identicalBase": [],
+    "size": 12695,
+    "sha256": "0e3938a9a7f878e0043a55f9b9738fa2d7cd878e63c851fd3fe1ca8d0849aa5b",
+    "files": {
+      "MixSets.ini": "c68e393a95dca62d87f761ef918f7ab49928865fba81d60d4d41ef9ee29e2457"
+    }
+  },
+  {
+    "id": "proper",
+    "title": "Эффекты и дальние огни PROPER",
+    "description": "Добавляет частицы, птиц, оружие и дальние огни.",
+    "activation": [],
+    "warnings": [
+      "Лаунчер отключит RainFix.cs и установит эффекты из models/effects. Дальние огни могут снизить FPS. В наборе нет corona.png."
+    ],
+    "dependencies": [
+      "MixSets.asi",
+      "ModLoader",
+      "VC++ 2010 x86"
+    ],
+    "ini": [
+      {
+        "file": "SALodLights.ini",
+        "section": "LodLights",
+        "key": "RenderLodLights",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 1
+      },
+      {
+        "file": "SALodLights.ini",
+        "section": "StaticShadows",
+        "key": "RenderStaticShadowsForLODs",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0
+      },
+      {
+        "file": "SALodLights.ini",
+        "section": "SearchLights",
+        "key": "RenderSearchlightEffects",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0
+      },
+      {
+        "file": "SALodLights.ini",
+        "section": "DrawDistanceChanger",
+        "key": "Enable",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0
+      },
+      {
+        "file": "FxsFuncs.ini",
+        "section": "Tweaks",
+        "key": "BloodAmountUseOne",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0
+      },
+      {
+        "file": "VehFuncs.ini",
+        "section": "Settings",
+        "key": "NoSwingingChassis",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0
+      }
+    ],
+    "conflicts": [
+      "fps",
+      "shadow"
+    ],
+    "disableBase": [
+      "cleo/RainFix.cs"
+    ],
+    "identicalBase": [
+      "OpenSaa.asi",
+      "VehFuncs.asi",
+      "VehFuncs.ini",
+      "gsx.asi"
+    ],
+    "size": 23515073,
+    "sha256": "1eb128a586a2f22065666949d8ac61675457d18f11d73c5213a2bfbf9f2fc9d8",
+    "files": {
+      "EffectLoader.asi": "79a21de63f9940831e08dd10d397af515d405495c0de498a1ff825fb2abab31c",
+      "FxsFuncs.asi": "cd9ccf96e6a20a721825608636e88dc15a11bc988616dc8f8c8c9a8d6cb0eaf4",
+      "FxsFuncs.ini": "92735f2fe926236dd1c0762a0f8e1e0078440606fe8c853d990a8d6f35e38ab8",
+      "MixSets.ini": "2a767d3f541d845a0ade6712cdf9c3d1d95ce0a16b579501b73383d5805ea6d9",
+      "OpenSaa.asi": "07ea07e7ca4960baef5cffa89b412c6b88d52e0765df048334cf3fa28344cc07",
+      "SALodLights.asi": "035e55fed1f2ddddc1cf133b3aecc97871ac9269e5a907eae6c1de8a1471586c",
+      "SALodLights.dat": "2fa3338af86ba49bb00a5ccad80bb8547da7479a5ba0dd60b165466d34a9b41b",
+      "SALodLights.ini": "bb18ca2dbfda23d1620b22d9e5531811d79fe6d37b9980a12fa8f3bfcb2c795d",
+      "TheBirdsUpdate.asi": "084d7b4e666a076cb88131d9f5073f008498ef0cd62ac80802e3c0e8ce8d3d15",
+      "VehFuncs.asi": "9ab33f550e2f609572aab95f170decf10caad9ae0d9ecb983bfd21ab622f5fbb",
+      "VehFuncs.ini": "3df876a9b08caa58faf798e6e0a4c36e7fff38765283ea679f071de42ed25205",
+      "gsx.asi": "b0f29b8841ab92d9f84dba0f0a731985c7093bd1e786ddc9506c3547c179b816",
+      "models/birds/birds.txd": "4e16b46fa2be60c507897872d5c5bd0eba051cf5e7f9c2a62a7a1284ad5449cd",
+      "models/effects/cigarette_smoke/cigarette_smoke.fxs": "c5fc169021183468c7d3bd916f45bb709b6bbf207c303601d3d74dcc3a275cdc",
+      "models/effects/cigarette_smoke/smokewisp1.png": "e2b68a1f0afb395c0db56937087b372f2c248c29cace924c453f5baba59732cd",
+      "models/effects/cigarette_smoke/smokewisp2.png": "5dde6be7c179df67b89a18282ab848b2898aa1d768d33812bfc6a3f183315cba",
+      "models/effects/cigarette_smoke/smokewisp3.png": "b111eaf0fb2dac945a38caf41343e98002ec5124e67319ad25ab78c420bfddfd",
+      "models/effects/cigarette_smoke/smokewisp4.png": "17470995658774da1be2ed89679537b3df153a77abc2d351f9f73b8ce7fce9c9",
+      "models/effects/flyingstuff/dragon.png": "7edc6d017af8bda3a296258917e8264556e3783f024b7f70fc1475f0c2cde9ed",
+      "models/effects/flyingstuff/feather.png": "afd7b2f965ddea1755ca7ffe74107a198f89ddf6e3b152f0fd55458b55c6716c",
+      "models/effects/flyingstuff/flyingstuff.fxs": "9eb11ca9a3297412ee2bcd95aa4bb783f6ece94422e0fe5984548d659046a466",
+      "models/effects/flyingstuff/leaf1.png": "027c2879305a58349a95e7674663a85925c5cc35c1fd9ea2d8ee5a2c32d593ba",
+      "models/effects/flyingstuff/leaf2.png": "331184e8c754c90dfb3e7d47149d48595773b80e4eeaa0306ab7918c16d5eec8",
+      "models/effects/flyingstuff/paper3.png": "4d43095fa4ec0d3f1a71c9603483a8b6a5ade1033f5816ef1ad9b81edf59fa83",
+      "models/effects/flyingstuff/paper4.png": "824aca4c7a4b8fa13aac8337e1253c9aa2971f835707a21824fab9ab6591acd7",
+      "models/effects/gf_ak47/ak47muzzfront1.png": "01586d2848d2cc89b7a3f532ea9be81c30d023d614c6beb79e9cba400fb319ab",
+      "models/effects/gf_ak47/ak47muzzside1.png": "0173467b0a5d6ee99f35706bae1e460c84f76e7caac6a041a458a15b81d81f71",
+      "models/effects/gf_ak47/gf_ak47.fxs": "6a4747d4b2bec67be605e2d55542212eb8c1e6a6ef974a68cee5bf15ffc2a72d",
+      "models/effects/gf_ak47/rifleside3.png": "6c037d7ca75a77b3daa6012cb07484942bfe5909e7de6179a70cea4f5bca0325",
+      "models/effects/gf_ak47/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_ak47/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_ak47/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_ak47/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_chromegun/exmuzz1.png": "e1c1f0387ca016a5ef1f5d2789a343829eafb945987a956aa9f4fcf61fa0bf2d",
+      "models/effects/gf_chromegun/exmuzz2.png": "a4a2146306ad12df69865164fc1e9a0ba9318adee90e1543c9d9a04dc5eb9c8e",
+      "models/effects/gf_chromegun/exmuzz3.png": "5bf14492c596b86dafe9102e4984420d9db91b8b153e1db13024c84bb1f3d736",
+      "models/effects/gf_chromegun/exmuzz4.png": "aeaf98cca0b8980dae880b1bb2946dd4dfda070eb6f99470bb7f23f7bbaefd26",
+      "models/effects/gf_chromegun/gf_chromegun.fxs": "c20b331d615de0a645a22f0f05573d3c06fb3ae07fdc6e47f88da7b661a34aa2",
+      "models/effects/gf_chromegun/smokewisp1.png": "e2b68a1f0afb395c0db56937087b372f2c248c29cace924c453f5baba59732cd",
+      "models/effects/gf_chromegun/smokewisp2.png": "5dde6be7c179df67b89a18282ab848b2898aa1d768d33812bfc6a3f183315cba",
+      "models/effects/gf_chromegun/smokewisp3.png": "b111eaf0fb2dac945a38caf41343e98002ec5124e67319ad25ab78c420bfddfd",
+      "models/effects/gf_chromegun/smokewisp4.png": "17470995658774da1be2ed89679537b3df153a77abc2d351f9f73b8ce7fce9c9",
+      "models/effects/gf_chromegun/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_chromegun/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_chromegun/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_chromegun/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_chromegun/sploder6b1.png": "810463dcda9daabcf27da13bb07c8fd5667c991db152eb12835f7eaeb87247aa",
+      "models/effects/gf_chromegun/sploder6c1.png": "062071b33241aea9bd54d77947fd258c132f7c24c1aee06c4fe71444fe11af78",
+      "models/effects/gf_chromegun/sploder6g1.png": "46ecb48e825ed34241529dadfc403a18ed5ecb8e726929107171355448b13814",
+      "models/effects/gf_chromegun/sploder6h1.png": "12c40e0e618fabcb83d56c3e0fbdc7fc18bf5fb5badc9f7b3d37b2eeae7c5a91",
+      "models/effects/gf_colt45/coltmuzzfront1.png": "11c093ca9b98d791f03cfc0581cb0c3a98b7bb1e75a0f3d14cdf7bad18544b9f",
+      "models/effects/gf_colt45/coltmuzzside2.png": "9350936f78bbe9c75852c2c2a598767ad86fa4eb1008385cfe3fcfbe8f5f31a9",
+      "models/effects/gf_colt45/gf_colt45.fxs": "a010606b097c16d3fb0eb99404fcc0290be86b0ae5276c3bdfdbc20d67a025f5",
+      "models/effects/gf_colt45/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_colt45/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_colt45/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_colt45/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_cuntgun/ak47muzzfront1.png": "01586d2848d2cc89b7a3f532ea9be81c30d023d614c6beb79e9cba400fb319ab",
+      "models/effects/gf_cuntgun/ak47muzzside1.png": "0173467b0a5d6ee99f35706bae1e460c84f76e7caac6a041a458a15b81d81f71",
+      "models/effects/gf_cuntgun/gf_cuntgun.fxs": "58afdf88c9de51c2c176c9182e332946d3b8776d408277ad4680c1055636c37b",
+      "models/effects/gf_cuntgun/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_cuntgun/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_cuntgun/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_cuntgun/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_deserteagle/exmuzz1.png": "e1c1f0387ca016a5ef1f5d2789a343829eafb945987a956aa9f4fcf61fa0bf2d",
+      "models/effects/gf_deserteagle/exmuzz2.png": "a4a2146306ad12df69865164fc1e9a0ba9318adee90e1543c9d9a04dc5eb9c8e",
+      "models/effects/gf_deserteagle/exmuzz3.png": "5bf14492c596b86dafe9102e4984420d9db91b8b153e1db13024c84bb1f3d736",
+      "models/effects/gf_deserteagle/exmuzz4.png": "aeaf98cca0b8980dae880b1bb2946dd4dfda070eb6f99470bb7f23f7bbaefd26",
+      "models/effects/gf_deserteagle/gf_deserteagle.fxs": "0ee35e309c7cbe5c643f4882bbf4bf3a3375e24c4152aca819318ee973980d5c",
+      "models/effects/gf_deserteagle/smokewisp1.png": "e2b68a1f0afb395c0db56937087b372f2c248c29cace924c453f5baba59732cd",
+      "models/effects/gf_deserteagle/smokewisp2.png": "5dde6be7c179df67b89a18282ab848b2898aa1d768d33812bfc6a3f183315cba",
+      "models/effects/gf_deserteagle/smokewisp3.png": "b111eaf0fb2dac945a38caf41343e98002ec5124e67319ad25ab78c420bfddfd",
+      "models/effects/gf_deserteagle/smokewisp4.png": "17470995658774da1be2ed89679537b3df153a77abc2d351f9f73b8ce7fce9c9",
+      "models/effects/gf_deserteagle/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_deserteagle/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_deserteagle/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_deserteagle/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_m16/gf_m16.fxs": "895e85fca087d12478b41de7abdfd8ae30ddc2bbbd06dbf73cee39f0175a99e1",
+      "models/effects/gf_m16/m4muzzside1.png": "2934d9d40ce9965abf55dbce7e2dba63c43b9063f189e35048ea49f835e8500f",
+      "models/effects/gf_m16/m4petal1.png": "e7f1455508b0cb0beb4f71cd5ba39f7e45d8a80f345b726104f344f2cad95b17",
+      "models/effects/gf_m16/m4petal2.png": "2e253b1892b91d29630405182a45df0bf65cd14a8b683178e205d4f065584867",
+      "models/effects/gf_m16/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_m16/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_m16/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_m16/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_minigun/exmuzz1.png": "e1c1f0387ca016a5ef1f5d2789a343829eafb945987a956aa9f4fcf61fa0bf2d",
+      "models/effects/gf_minigun/exmuzz2.png": "a4a2146306ad12df69865164fc1e9a0ba9318adee90e1543c9d9a04dc5eb9c8e",
+      "models/effects/gf_minigun/exmuzz3.png": "5bf14492c596b86dafe9102e4984420d9db91b8b153e1db13024c84bb1f3d736",
+      "models/effects/gf_minigun/exmuzz4.png": "aeaf98cca0b8980dae880b1bb2946dd4dfda070eb6f99470bb7f23f7bbaefd26",
+      "models/effects/gf_minigun/gf_minigun.fxs": "06ff275bf0c47661595f7593314967014fd6f9722a25b0d6bb43c344e7e26db4",
+      "models/effects/gf_minigun/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_minigun/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_minigun/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_minigun/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_mp5/gf_mp5.fxs": "4a72c2a6afb09dee05c6ad6714e375884c46be823e8068aae834e9f93f01f707",
+      "models/effects/gf_mp5/mp5muzzside1.png": "1d74d2a3439a1a19d6990bac853420f67602ebf0f303931b53be60353650fc1a",
+      "models/effects/gf_mp5/mp5petal1.png": "eb798bca1a469dd971a7d42d7143699d316c245a0189a2f8ea00820959dc5d2d",
+      "models/effects/gf_mp5/mp5petal2.png": "858338aca870b4637a19fb62fb72e0d9c920201ded1b82b6b1a5a5e104c4b285",
+      "models/effects/gf_mp5/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_mp5/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_mp5/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_mp5/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_sawnoff/exmuzz1.png": "e1c1f0387ca016a5ef1f5d2789a343829eafb945987a956aa9f4fcf61fa0bf2d",
+      "models/effects/gf_sawnoff/exmuzz2.png": "a4a2146306ad12df69865164fc1e9a0ba9318adee90e1543c9d9a04dc5eb9c8e",
+      "models/effects/gf_sawnoff/exmuzz3.png": "5bf14492c596b86dafe9102e4984420d9db91b8b153e1db13024c84bb1f3d736",
+      "models/effects/gf_sawnoff/exmuzz4.png": "aeaf98cca0b8980dae880b1bb2946dd4dfda070eb6f99470bb7f23f7bbaefd26",
+      "models/effects/gf_sawnoff/gf_sawnoff.fxs": "0942b6b0f905657232a15a43d7c8e98601eccd41edcb430aea3d0b442d0f3321",
+      "models/effects/gf_sawnoff/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_sawnoff/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_sawnoff/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_sawnoff/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_sawnoff/sploder6b1.png": "810463dcda9daabcf27da13bb07c8fd5667c991db152eb12835f7eaeb87247aa",
+      "models/effects/gf_sawnoff/sploder6c1.png": "062071b33241aea9bd54d77947fd258c132f7c24c1aee06c4fe71444fe11af78",
+      "models/effects/gf_sawnoff/sploder6g1.png": "46ecb48e825ed34241529dadfc403a18ed5ecb8e726929107171355448b13814",
+      "models/effects/gf_sawnoff/sploder6h1.png": "12c40e0e618fabcb83d56c3e0fbdc7fc18bf5fb5badc9f7b3d37b2eeae7c5a91",
+      "models/effects/gf_shotgspa/exmuzz1.png": "e1c1f0387ca016a5ef1f5d2789a343829eafb945987a956aa9f4fcf61fa0bf2d",
+      "models/effects/gf_shotgspa/exmuzz2.png": "a4a2146306ad12df69865164fc1e9a0ba9318adee90e1543c9d9a04dc5eb9c8e",
+      "models/effects/gf_shotgspa/exmuzz3.png": "5bf14492c596b86dafe9102e4984420d9db91b8b153e1db13024c84bb1f3d736",
+      "models/effects/gf_shotgspa/exmuzz4.png": "aeaf98cca0b8980dae880b1bb2946dd4dfda070eb6f99470bb7f23f7bbaefd26",
+      "models/effects/gf_shotgspa/gf_shotgspa.fxs": "c5672441434c58d427c2af8f3219fe8c249c78b1256e31702c6762e074cb1789",
+      "models/effects/gf_shotgspa/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_shotgspa/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_shotgspa/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_shotgspa/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_shotgspa/sploder6b1.png": "810463dcda9daabcf27da13bb07c8fd5667c991db152eb12835f7eaeb87247aa",
+      "models/effects/gf_shotgspa/sploder6c1.png": "062071b33241aea9bd54d77947fd258c132f7c24c1aee06c4fe71444fe11af78",
+      "models/effects/gf_shotgspa/sploder6g1.png": "46ecb48e825ed34241529dadfc403a18ed5ecb8e726929107171355448b13814",
+      "models/effects/gf_shotgspa/sploder6h1.png": "12c40e0e618fabcb83d56c3e0fbdc7fc18bf5fb5badc9f7b3d37b2eeae7c5a91",
+      "models/effects/gf_silenced/gf_silenced.fxs": "9cf67cbaea2699302f649fd15ea57e6d2af3ad4a24fd69b48e32f03dca9b9e18",
+      "models/effects/gf_silenced/silencedmuzzside1.png": "d65a180ea0b19b2d11639d95a012c4eaa8e163e3da750fe41c9cc4d65714c7f7",
+      "models/effects/gf_silenced/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_silenced/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_silenced/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_silenced/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_silenced/tecmuzzfront1.png": "cc74040553317b5c90d845a9efdaa1266f805c9067d604edc3447c976f9aee01",
+      "models/effects/gf_sniper/ak47muzzfront1.png": "01586d2848d2cc89b7a3f532ea9be81c30d023d614c6beb79e9cba400fb319ab",
+      "models/effects/gf_sniper/ak47muzzside1.png": "0173467b0a5d6ee99f35706bae1e460c84f76e7caac6a041a458a15b81d81f71",
+      "models/effects/gf_sniper/gf_sniper.fxs": "75640cedb0854310648f870ff5f04e695ef695aab81f80d364c9b1f67e68cc9c",
+      "models/effects/gf_sniper/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_sniper/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_sniper/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_sniper/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_tec9/gf_tec9.fxs": "d1f87ea0d5ecf1aa547e1a64da3ece444c4acbcca73e420fcaa636e53c2d36b2",
+      "models/effects/gf_tec9/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_tec9/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_tec9/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_tec9/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_tec9/tecmuzzfront1.png": "cc74040553317b5c90d845a9efdaa1266f805c9067d604edc3447c976f9aee01",
+      "models/effects/gf_tec9/tecmuzzside1.png": "477038becc80d01c339ca01eae92a8a7c5c5eceaf035780ede1e755acfcfad7b",
+      "models/effects/gf_uzi/gf_uzi.fxs": "15f0334a9163a4e496aca4606988d0f9592eb42549a9fda8d5be140326fe9913",
+      "models/effects/gf_uzi/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gf_uzi/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gf_uzi/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gf_uzi/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gf_uzi/uzimuzzfront1.png": "4966f9ca7601c9f4531713fd2a0f4ec1d71ea3b7a252b049641c1ddac6d323e2",
+      "models/effects/gf_uzi/uzimuzzside1.png": "4a6c61ad4ed60a0bb6a519a67fc0aabbdb11fc66f6ee78308db809b76e02ef93",
+      "models/effects/gunflash/ak47muzzfront1.png": "01586d2848d2cc89b7a3f532ea9be81c30d023d614c6beb79e9cba400fb319ab",
+      "models/effects/gunflash/ak47muzzside1.png": "0173467b0a5d6ee99f35706bae1e460c84f76e7caac6a041a458a15b81d81f71",
+      "models/effects/gunflash/gunflash.fxs": "5426124652cf94effcda8e5cc5040ef785981b46fb7d4d3c489070615fbc2625",
+      "models/effects/gunflash/sparkup1.png": "247f147dbc8d62f56c7cd6e0969c2934e584283dd852dbb8dea0febef17ba0a2",
+      "models/effects/gunflash/sparkup2.png": "d626a792832321f6bd3c20767353fba37d059eb098484322c0804b8ef213b6d7",
+      "models/effects/gunflash/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/gunflash/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/gunsmoke/gunsmoke.fxs": "d61aea691e71b461b8bd845e8b2f43a80b732655fb6704702cc858b7302bb78c",
+      "models/effects/gunsmoke/smokewisp1.png": "e2b68a1f0afb395c0db56937087b372f2c248c29cace924c453f5baba59732cd",
+      "models/effects/gunsmoke/smokewisp2.png": "5dde6be7c179df67b89a18282ab848b2898aa1d768d33812bfc6a3f183315cba",
+      "models/effects/gunsmoke/smokewisp3.png": "b111eaf0fb2dac945a38caf41343e98002ec5124e67319ad25ab78c420bfddfd",
+      "models/effects/gunsmoke/smokewisp4.png": "17470995658774da1be2ed89679537b3df153a77abc2d351f9f73b8ce7fce9c9",
+      "models/effects/headshot/headshot.fxs": "3364f0176f0d5f48e83a0c7cc80578fe3e160cb1b9d9d7bb52b31903e4f726a4",
+      "models/effects/headshot/headshot1.png": "1e603fa25f6fec98813df6da1aba2f77441e8c90654cbc73f8d413cee4e4c515",
+      "models/effects/headshot/headshot2.png": "6f3602bd91cba37aaf0d8e6ae9ee87a045c3bc41e459cff7b77bd6325287dfad",
+      "models/effects/headshot/headshot3.png": "f0407a42e7e0e5408edfad89b14d723dc98e9f3e03516e2a397c878d589a1bed",
+      "models/effects/headshot/headshot4.png": "99d5dc44d0f34ee9908f00215d6b28ebe5daf0d1ae4c29ef89da03ff77646846",
+      "models/effects/headshot/headshot5.png": "d89607ac8ac205c0828e47257f3de8810cf6fcaa6aa059fb5d09f2a15de6c16b",
+      "models/effects/headshot/realblood1.png": "242b8ed324ffc0da9c73310411b9bba85eb03e2da5cad047a30676c9d8124648",
+      "models/effects/headshot/realblood2.png": "87375d9528e83334392f2ccc9a66cd68ccab73ce18a0739ae4fb7fd756e72a6a",
+      "models/effects/headshot/realblood3.png": "c9d20e7b8760e0520785865eda9e908d2e4b4a691166a072764c19ce95bc859e",
+      "models/effects/headshot/realblood4.png": "8e8b92ecd1703e88ebf7ab969c4afbbc39864326fa77335017aa39d4e5bb6e63",
+      "models/effects/headshot/realblood5.png": "e69d7345a62f27d53b9c614caeb9270ecd41dff359a15dc26d0a992911db0574",
+      "models/effects/headshot/realblood6.png": "70dfe9e12b069e53a6d6ddc2212cb070948d8186805d52f81cc4cedc4dc76a02",
+      "models/effects/headshot/realblood7.png": "6d449d4800fc377eab4de8c7e8f59390228785e04971e0b642fa94a1e9d6d002",
+      "models/effects/headshot/realblood8.png": "5d58bac81aca09e51b7f4360e7d4658c25130b7e06b87f3a7edd08feb5e836aa",
+      "models/effects/headshot/smoke5.png": "3df7caf5c090467341b965eef3e14355c634256538187d45b71357aab9dff6a5",
+      "models/effects/overheat_petrol/crfl1.png": "85f0c2a306523c5a4e0e16239986c5ce9ed03e450a0c4a0bd4f3906b763a7497",
+      "models/effects/overheat_petrol/crfl2.png": "cdde7af5beacb09e9aeaa83d9cfb7f543e6a55b785aa16b08cb4e0239b7e24f2",
+      "models/effects/overheat_petrol/crfl3.png": "a7bb74c03602ac485c564a3729c04449c72a80476e4d1c2f33e3e660bdf11961",
+      "models/effects/overheat_petrol/crfl4.png": "c2f12deacc8b7e32b0f62c9a30418c89ef6aac6810d742347bb5afdd6de6780f",
+      "models/effects/overheat_petrol/myspl.png": "1d4f76a417bb2be9839b27b66568f852cf9eea6ddfd5bbc7ccf2ddc2dc33c900",
+      "models/effects/overheat_petrol/overheat_petrol.fxs": "0e6e6f8f958e4bec59de7762ab6520d0d5b5d2f2d18be8db7ab7edd5f7876aea",
+      "models/effects/overheat_petrol/spush.png": "9ed10f78da83de5b34920650aff81edd24d30fc579a15ed2ca4f8431c197ee97",
+      "models/effects/prt_blood/bloodhitfront1b.png": "b6b89863a384216877724ce18710a226ede759f777f617f06aa63cc2cfe74c9a",
+      "models/effects/prt_blood/bloodhitfront1c.png": "61cf532c611e988b42ef7163aa0bd85e2fc01d778e61fdbf21a989518cd6bd18",
+      "models/effects/prt_blood/bloodhitside2a.png": "3b4e81cdc01558d427009280cd3c179e6e36971a30d1fdf291e880ea82102096",
+      "models/effects/prt_blood/bloodhitside2b.png": "ba534364b0a6090346a56f15a0c02387deca676eab8fae80bfc9e5f9257223da",
+      "models/effects/prt_blood/bloodhitside2e.png": "bea284f17926223815d09d08f4e772ac65dff388fecb3e4231747cceccd112c7",
+      "models/effects/prt_blood/bloodhitside4a.png": "cbed336a9201f35528fb231c7bd36f185c14e08311bc6422b9e1a82894a1bfb7",
+      "models/effects/prt_blood/bloodhitside4b.png": "e1f2921c576fd5dd056d5b169466ed676838a1d92feaea5d2b380f7aae7ee3e0",
+      "models/effects/prt_blood/bloodhitside4c.png": "d18537beeb4614de8e7ee44cf1d7939ecc148dfe3bd479ef8cf63d3796d364d6",
+      "models/effects/prt_blood/bloodhitside4d.png": "7697b52b594d8429e0da7bf8f01adddaabc0b23791d916b38f866c4a98f1f5a8",
+      "models/effects/prt_blood/prt_blood.fxs": "3aaac83450c0fa73217441ab900d902704c49542cf9b492397e62bb1d893109c",
+      "models/effects/prt_blood/smokehit1b.png": "bc0cd9acc26ecc0b37b011984e2604ec29508e3690164004cee929d394ba9612",
+      "models/effects/prt_blood/smokehit1bz.png": "9efea793abbbb181dd5e722363fee5cd9fac59e3e87f92a50f6e3529d67c5a47",
+      "models/effects/prt_blood/smokehit2b.png": "6ba79c05fda66ec0f425f002cb4a7423af2aae752d83f98d9be849a371d0f16e",
+      "models/effects/prt_blood/smokehit2bz.png": "ec6924cf174ca066c14b252dcccc7eab967de0467c10f38686053b55983dc28e",
+      "models/effects/prt_blood/smokehit3b.png": "429bfad0be8548366fa2ded4bfce2e0f907298555f3f9cc2c8bddcf23cda3619",
+      "models/effects/prt_blood/smokehit3bz.png": "07c5fb26e0f30543eb9dc602d6ff15488fd24eb900f2f942c1a86ea10ff82183",
+      "models/effects/prt_blood/smokehit4b.png": "5d3d858a504c31861cb8594dcd5a2761f47254e47f02e8334861b79f5362389c",
+      "models/effects/prt_blood/smokehit4bz.png": "6e11c3ce42737f4333cf5fa5b5e523e027950360413deb9622781a3570d71109",
+      "models/effects/prt_smoke_II_3_expand/prt_smoke_II_3_expand.fxs": "81b8c2968127ac0b7c1eb34134bb5199dc07dc2ab96b46399dc3de53c25f6e43",
+      "models/effects/prt_smoke_II_3_expand/smokehit1a.png": "bb6840a35aa35acd6a2bda59f6c05439da85c089ddff4d228f8f0117c8d3ffd2",
+      "models/effects/prt_smoke_II_3_expand/smokehit2a.png": "caf4f02c9ded8fd9b054ca3bba9e076d34cd41f383a19a4d72904cd0d5e3a9fa",
+      "models/effects/prt_smoke_II_3_expand/smokehit3a.png": "eee8ada70ce5c9226351d6ef681fdcdf79b9d8196a65fcaa8ff56df1d4d65fa5",
+      "models/effects/prt_smoke_II_3_expand/smokehit4a.png": "9cb24a4f1ef51b02a57493e2f54ad7815235445f35d10fadc47a78fa28fe2dbb",
+      "models/effects/prt_smoke_II_3_expand/smokepuff1a.png": "81841d0ccec181ce21fe724688cbeaf224e1939b5513364f09831750c2b9b206",
+      "models/effects/prt_smoke_II_3_expand/smokepuff2a.png": "e537fc3b881395ca35dd8095c70cad362243a0ea408bf190636fd5cd50f20ac6",
+      "models/effects/prt_smoke_II_3_expand/smokepuff3a.png": "761381a3aa84423da3857e56dd41b6c743e8380a8ab41e61cde91e9c1a01617e",
+      "models/effects/prt_smoke_II_3_expand/smokepuff4a.png": "61415dcbba38dda29a73006d9246ebafc97bf187955912aa6294c43c53006435",
+      "models/effects/prt_spark/prt_spark.fxs": "5968637f25dc62217ceb98a9e85743d74b938c8a2b1831e49be050c80ba1260d",
+      "models/effects/prt_spark/smokehit1.png": "b6cd8eef085d2c38778817eef40bd866c4c0e2ddeedfb7e63fc7a2dabc626fe3",
+      "models/effects/prt_spark/smokehit2.png": "9f6b2d5375137862eea8437c26fcdb374f14955c7131e280d9b09c4d1e0d321e",
+      "models/effects/prt_spark/smokehit3.png": "7ef335ce6abf71b95da7bcf78f7eaf9180f1ce54cb31735710f298b3ed0b5b89",
+      "models/effects/prt_spark/smokehit4.png": "f82339303ac00e524d806734ef4216ae4c0e285e34950a1500834484cae36a2b",
+      "models/effects/prt_spark/sparkout1.png": "a665459682d302c9f5aa8b1eb8cd952d1bb091271f9cbc2de47be775458ce88d",
+      "models/effects/prt_spark/sparkout2.png": "1483889c164cd41c36754eeff59e99b9fc2c28ce811974054d0dd5be2a289ab8",
+      "models/effects/prt_spark/sparkout3a.png": "3bbcb47470a7244294f3676486932e7e86318950cad840ecdc1822232e7df527",
+      "models/effects/prt_spark/sparkout4a.png": "5271a78ca327a51ecbc5cc6e064207a5e6bd906a3f76c1c339f920f9f87cae1b",
+      "models/effects/prt_spark/sparkup1b.png": "75980f14555e0bd4b1e72cd5c7e23bb565e477750874000099726cbdae6530a2",
+      "models/effects/prt_spark/sparkup2b.png": "3baece9f3e4ab2fdb966034c1851a9f6f2946fd203cdb1d02a2925c6f676d17c",
+      "models/effects/prt_spark/sparkup3.png": "8e1c323345e8514c41ab94609989434584970bcae76f2d2668e3fcac0ab84e4c",
+      "models/effects/prt_spark/sparkup4.png": "59dd44ada1b4ebc6903184219979e36a2e9ba7e0c16b523b4a8ef7b3375645df",
+      "models/effects/prt_spark/wispyspike1.png": "6f4fb4de99c30f3e339e9fe88154f5e576de743b914b8ca56531dd014bddfe12",
+      "models/effects/prt_spark/wispyspike2.png": "3764323e51d405e8c88b7d0d3138e0cdd82c1f0b7a5583980cfe0c2e8494baa2",
+      "models/effects/prt_spark/wispyspike3.png": "48abb39630c910aeb0fb2881d366bc13d06b18f4f280581539a134ef0345cfa5",
+      "models/effects/prt_spark/wispyspike4.png": "3195e16e83a7797813dc6be2552e944b27f45545a74605f999de33a428d8f6ae",
+      "models/effects/prt_spark2/hoot.png": "d56cb2b5f19fb94cd09452a77c3b3550f6d089392f3716ef69fb12c0ed5dab1d",
+      "models/effects/prt_spark2/prt_spark2.fxs": "c08d0dae36f56da94a279a427a2aed4c7af5405b728cacc99d2e5c025dbbc16d",
+      "models/effects/prt_spark2/sparx3.png": "60983fa921f70c1f20576f598492ad27b8312375f9ded2a025e5d81163d7a444",
+      "models/effects/rain_normal/rain.png": "f3acc59b8480364b26b5597cccb552f784efa2f0f570251124494e531eccc9bf",
+      "models/effects/rain_normal/rain3.png": "60e595492480828e820acadcd3b29331321e8b2ea921157c0c35f74f065dd1fb",
+      "models/effects/rain_normal/rain_normal.fxs": "53f270a82cd9d742d07473242649a14f5c5a9b0b321a9833e17619c2df376dde",
+      "models/effects/rain_weak/rain.png": "f3acc59b8480364b26b5597cccb552f784efa2f0f570251124494e531eccc9bf",
+      "models/effects/rain_weak/rain3.png": "60e595492480828e820acadcd3b29331321e8b2ea921157c0c35f74f065dd1fb",
+      "models/effects/rain_weak/rain_weak.fxs": "a9d0824b110abd9370d5ab3d73dd6dd51d83b955ccdbd78a39de8bde0730481a",
+      "models/effects/rastroagua/water3.png": "875383a49d9675cbd19979456cc7bb9bf62ca443f2cda1c715a2793d265844a9",
+      "models/effects/rastroagua/water_sb.fxs": "9065645a4fca23a99f632905f4f80508a2dd1b6b479d73b6f195bb915786129c",
+      "models/effects/tank_fire/GunFlash11.png": "0ee208ec1bb80aebb5918a1ddad2a579652b99ebaeee41d5ff45eb9bcff225d5",
+      "models/effects/tank_fire/GunFlash3.png": "d85540b42c7d565bfed090fec7907ec8d3a7c259276318bef7984476edbcc679",
+      "models/effects/tank_fire/GunFlash6.png": "09175de4984d27f940cb9e9dbdb35e85cafefe112d187dc2bc6b92b6315e7d89",
+      "models/effects/tank_fire/GunFlash8.png": "c11e30287bdd870ce6bc68114894771c66a8ed8db6dcac98f3faf281ef32ca5f",
+      "models/effects/tank_fire/GunFlash9.png": "d0a00411109e54fe4e64b6b298f71d3bdfb0ff8705a9611500059903c847d1cf",
+      "models/effects/tank_fire/smoke4.png": "ecc3c8bc6ec3373afedde369638c207682c50fbaaeea2b4df15f5b3a1558544f",
+      "models/effects/tank_fire/smoke9.png": "4b75f34ad45e1d61fe26ceec54663a317906d53b2297ae31350b316a1fa9a749",
+      "models/effects/tank_fire/tank_fire.fxs": "051027794d7e39db42b2f9adb9a448aa28589f642ae964f456178f004b6a87e9",
+      "models/effects/tree_hit/leaf1.png": "611052bf6afb295917e8e173cb1df52d310ed1dd911d17b45fb54c83cfe14339",
+      "models/effects/tree_hit/leaf2.png": "c730509c41f6172d2f1bbea0bbf888941dec1a1ddd328ea8d95fa3cc648e92c1",
+      "models/effects/tree_hit/tree_hit_fir.fxs": "9440ca560e58f7d64b59dcb772c6ab19b970873f63f218aa39033a2aafb520e0",
+      "models/effects/tree_hit/tree_hit_palm.fxs": "a1152f7d80ec7c424c97d41483fce2889f641b62001b079ae0ea2c832d7bf746",
+      "models/effects/vc_puddle/0x024233.png": "6478768258dfc62b001532029bde16ed6b38bbed0854f59b2a1c9ff59d380af9",
+      "models/effects/vc_puddle/6609.png": "73c390e06a8b44c04a863b0fce9cde1fe0cdef8ea401726afb103c283fd5c70c",
+      "models/effects/vc_puddle/7707x.png": "57dd0ece48c17f82788ed1c7be8949b3cc284a6006cb4106dfec16d52cbdbba3",
+      "models/effects/vc_puddle/vc_puddle.fxs": "b2df92121086a5e529ee7ac33b6b0af482d065f17a7290a7d345103e978fcc87",
+      "models/effects/vc_puddle/whlwtsp5.png": "be6d42a054b0ce14e2119067da5475052e7b4dadf086eae802d0f22062c521aa",
+      "models/effects/vc_puddle/wtdrpx.png": "471bc76df95dd74b7416da2fc01e201b0cc8d4fe8bb5761e5c7a21fb839f62f6",
+      "models/effects/vc_puddle2/6609.png": "73c390e06a8b44c04a863b0fce9cde1fe0cdef8ea401726afb103c283fd5c70c",
+      "models/effects/vc_puddle2/7707.png": "1184c06d9d3cc3bb8cd95a7bf2847420dbe3c5491564b9eaf43da68d261cb577",
+      "models/effects/vc_puddle2/77072.png": "ba5e37f73f409aac3cc4e8d340a50d0d19ad531775e42ece44089825a931be6c",
+      "models/effects/vc_puddle2/7707x.png": "57dd0ece48c17f82788ed1c7be8949b3cc284a6006cb4106dfec16d52cbdbba3",
+      "models/effects/vc_puddle2/vc_puddle2.fxs": "21c342c45a38ae2204d240d46c8ac7cc97837dd043c2ca87d4a805fd6bbfd477",
+      "models/effects/vc_puddle2/whlwtsp5.png": "be6d42a054b0ce14e2119067da5475052e7b4dadf086eae802d0f22062c521aa",
+      "models/effects/vc_puddle2/wtdrpx.png": "471bc76df95dd74b7416da2fc01e201b0cc8d4fe8bb5761e5c7a21fb839f62f6",
+      "models/effects/vc_puddle3/009b.png": "e94a16d464e4ed3ae5b33e7d653498253be5d8c46d2d2b78515697ff320ebd21",
+      "models/effects/vc_puddle3/0x024233.png": "6478768258dfc62b001532029bde16ed6b38bbed0854f59b2a1c9ff59d380af9",
+      "models/effects/vc_puddle3/6609.png": "73c390e06a8b44c04a863b0fce9cde1fe0cdef8ea401726afb103c283fd5c70c",
+      "models/effects/vc_puddle3/7707x.png": "57dd0ece48c17f82788ed1c7be8949b3cc284a6006cb4106dfec16d52cbdbba3",
+      "models/effects/vc_puddle3/vc_puddle3.fxs": "ee68373bc9c6cdd0a855e3c297ea0c0d15da77b879f9f705085b7aa0b5a61405",
+      "models/effects/vc_puddle3/wtdrpx.png": "471bc76df95dd74b7416da2fc01e201b0cc8d4fe8bb5761e5c7a21fb839f62f6",
+      "models/effects/water_splash/bubbles.png": "df3aad41e9bfe9fafbf93cf5c308efe36c3ccbf1280289e2d4cdc0cde4357177",
+      "models/effects/water_splash/splash1.png": "f513ecd8eb5de76dd231c2f30198e3347fc6578934cce88ff73f92ea51353c29",
+      "models/effects/water_splash/splash3.png": "79aeb3102ddcb7798dff2f95a2405d82e6c290a880c325f07782c47f06eced24",
+      "models/effects/water_splash/water1.png": "b7aee218c48ecf12c61594eaf57f534f7a3b4a4a82124961b89a4eb094a7491e",
+      "models/effects/water_splash/water2.png": "24cc92efe23d2baa9039c7cc01f2f379fad2f7340a962d3775934e59be9f7847",
+      "models/effects/water_splash/water3.png": "ddffeaaf637d2056d221a1dd1b8a38d55e30d4797540d485ff1247c482e2e00e",
+      "models/effects/water_splash/water_splash.fxs": "8b4abc50f2d1b0fd44c4e260c9bfdeba8b7b1e9ab0ebc48aacdc09d67ad7d534",
+      "models/effects/water_splash/waterripple1.png": "7b7313719c1727422aad5229cfa6f78205710689fc2bf6977fb34bb869abc91b",
+      "models/effects/water_splash/waterripple2.png": "19499af53f8f941a9b89fe128d3ab01705ba0725dcc85e20724a2fffa0414b74",
+      "models/effects/water_splash/waterripple3.png": "7dd882202eae1fad7a048a8ee683fe9394104e48ee1ba75aad7826ad20ac8857",
+      "models/effects/water_splash/waterspark.png": "0519eabd8f8e3ce67585e87569f59ab1998e94e204a8b445bfb04522db743a95",
+      "models/effects/whl_rain/whl_rain.fxs": "e4f2632e55b990f96987d7a7f9d310052280bac58233fd4b4badc931f87a61d9",
+      "models/effects/whl_rain/whlrnsp_1.png": "f5cc75a2d0bab1c90ee1c95ea7dfdc5e12e4ef5339fdd6cf92fa40ee8927ecf9",
+      "models/effects/whl_rain/whlrnsp_10.png": "9f5d2f4038f0d2f11bdf14a400d72cce4d42913de28a3d97c423928924498d7b",
+      "models/effects/whl_rain/whlrnsp_11.png": "4d114254c78584b526ed8e47c3c1b65a8c0a74d908b0d6f7f1c1a49264b11c23",
+      "models/effects/whl_rain/whlrnsp_12.png": "3a60547f6a524cd930eb650fbbf9d19d993279438642bb67a38493cd853090a8",
+      "models/effects/whl_rain/whlrnsp_13.png": "53f83d3cc7c5297e0938e28b01d7fee8b17bacd59b0b71df387078d77b6a1a34",
+      "models/effects/whl_rain/whlrnsp_14.png": "01c1933ee8bbfc197e373922d788397e8ea5002e39328a3d7d338c4cde270fad",
+      "models/effects/whl_rain/whlrnsp_15.png": "51c4f374345b6c7612fd651a5e10a823d61b359920e4a980759ff2c7a7f19a8f",
+      "models/effects/whl_rain/whlrnsp_16.png": "abc5661e991bf97aba2df019e89a1922f95208fe71e0f0bbc192ee45b8a37fff",
+      "models/effects/whl_rain/whlrnsp_2.png": "db10028d8b63d2642e65ec2a71f01f0911851e05d3205083216ad358dfd8f51a",
+      "models/effects/whl_rain/whlrnsp_3.png": "325392e41574b2ba43482218b54df3b8da6efe53f2f4f767ef94e44dd9a052e3",
+      "models/effects/whl_rain/whlrnsp_4.png": "f773f083f5b48d75c241481697213d78890d145a9d4eefe22371ed44674b30e2",
+      "models/effects/whl_rain/whlrnsp_5.png": "fd033a2554077153b843a1edae00dd397dff421b815ca111636f1ae18d32845d",
+      "models/effects/whl_rain/whlrnsp_6.png": "ccda48a50e296c2dc59f704af445414d2b5567f80ac2861f0b9ae3a014679950",
+      "models/effects/whl_rain/whlrnsp_7.png": "7fe50e64a5ba54e79718835b3bc21c86d2e46312319489871608c3594cd95d01",
+      "models/effects/whl_rain/whlrnsp_8.png": "59e419ad8b362e29ed8971d2aa6568430db884957b6e518c5259cf61148b0c40",
+      "models/effects/whl_rain/whlrnsp_9.png": "86baa026061cc82c8c21fc2b393111b3e7a5de87001b756eb316dd9624e14c9e",
+      "models/effects/whl_rain/whlwtsp1.png": "64eababbed39e05903333486a5f83357a15605c4ee307a935222def32b1af8a0",
+      "models/effects/whl_rain/whlwtsp2.png": "a8970cc605d05825e47f8fe37bc7b6eb412ec107b64c0b3eb7cf595c310b5582",
+      "models/effects/whl_rain/whlwtsp3.png": "27a0426a7518677239bac6edd6339f93e0332ba7e608380105a48503e359eb65",
+      "models/effects/whl_rain/whlwtsp4.png": "a9069333fdda82092ff1be25f8db740c93e462d3d97feba48999ea42de833b07",
+      "models/effects/whl_rain/whlwtsp5.png": "c7cba73e1bd1b906696e77eb9bb1f6bb0df37bb89a516a2d9b78ca72f482fb1e",
+      "modloader/ModPack/CorfustLight/bigbillbrd.dff": "4bd2050c07420d15d7060b4bb5052e87b517173fec60b8ac6920f780838dac2d",
+      "modloader/ModPack/CorfustLight/cxrf_frway1sig.dff": "5b3c6bc385c4fa64e5133589ddadbc6b528f7da823a9d1d31c64e05999fa477d",
+      "modloader/ModPack/CorfustLight/derrick01.dff": "29df660684ced6c2c85fd7ccfc5a9fa49211735490e0d3972735a0dab4ba257c",
+      "modloader/ModPack/CorfustLight/lamotsig1_la.dff": "4972572b4bbdf035e56f98298dc8eef2207db15e86404dd724495c8c4df1d310",
+      "modloader/ModPack/CorfustLight/lamotsig2_la.dff": "98dd74af9147e19bc9933372636dc66edda93e3960003a593b9e01c7f5cf3a6e",
+      "modloader/ModPack/CorfustLight/laxrf_refinerybase.dff": "49802faa040728a689511771bef0ef0b9ccc15b115d3df09b5d6efa2d0988117",
+      "modloader/ModPack/CorfustLight/pylon_big1_.dff": "af9a3f5da0076d2ed8aad710c24b700379e2b17aafa7c4f4e1b8fdfcb5fe7372",
+      "modloader/ModPack/CorfustLight/traincross1.dff": "fe52e0d812e2285325a5847bf8bf9d37cb47fd6f67cef9d29ee74df3109b1366",
+      "modloader/ModPack/CorfustLight/vegasmotsigncj.dff": "2bd2bff0cb3dbcace3bd2693f3574b805587bf7e02735f9099e41dd544b7f6e4",
+      "modloader/ModPack/Sound Pack/Bank_001/sound_001 (alt).wav": "a3bbc08cddbc06f195b67c2516640b15ff308ceddce27643fb6cd3c27d8b4452",
+      "modloader/ModPack/Sound Pack/Bank_001/sound_001.wav": "89c71b5254782efd7d60752da27716bdd1817cead2e0601346e17caf3ad21fe5",
+      "modloader/ModPack/Sound Pack/Bank_001/sound_002.wav": "b46ba27dacb0129c8635c58a1fedfe6dfebc351cceab0fb62996df428fa9a5ec",
+      "modloader/ModPack/Sound Pack/Bank_002/sound_001.wav": "cbfec15dca14deb9cf3d95be4181a6df093366ac01a5bff5ddb1f9236794e759",
+      "modloader/ModPack/Sound Pack/Bank_002/sound_002.wav": "522b31122f86d9ff011af62a8ae1a98aa12a9f2152cc37f1c6dc98ad11307761",
+      "modloader/ModPack/Sound Pack/Bank_002/sound_003.wav": "165514f74ee47d99ea9b747e104d6ff55e208ad4c8b862d0efa0ec6cc52cd446",
+      "modloader/ModPack/Sound Pack/Bank_010/sound_001.wav": "3a1200f568b804ed625dbe6938b2bf606ea98522f9ae3e624c2b8f786d999030",
+      "modloader/ModPack/Sound Pack/Bank_010/sound_002.wav": "51f8ca74298be042e0131470b5f32381e5821faa48497abec94018f9585f9573",
+      "modloader/ModPack/Sound Pack/Bank_011/sound_001.wav": "108d60a14ed69f726431c551e5f1a57088b42f14c78b26adbf76ca12d9743359",
+      "modloader/ModPack/Sound Pack/Bank_011/sound_002.wav": "f4559a06e6cb822820547af0c6239523ceeea5e62a65d6b07ec3aef7938936a5",
+      "modloader/ModPack/Sound Pack/Bank_011/sound_003.wav": "8330bebd1a64b9c6dc1b6da1a19cb4de595ddf10139fab7652389a458a70ab7e",
+      "modloader/ModPack/Sound Pack/Bank_019/sound_001.wav": "2e0019a9e0f3315a1ff5e5d000a6da46b642cf4237f0b772e1e4e6964f8c0273",
+      "modloader/ModPack/Sound Pack/Bank_019/sound_002.wav": "d9fe58bf91a7d7fec5b2e9d1f8ab70582994554193bf107e4be9b144792871cc",
+      "modloader/ModPack/Sound Pack/Bank_020/sound_001.wav": "1cea13c317e640d2ca24218b5f919f811a5443ac222469c6be39bd7bd20f32ac",
+      "modloader/ModPack/Sound Pack/Bank_020/sound_002.wav": "8348f783db8b63a425282652df8661778e24abbba20b705a70d1a9e21012ff56",
+      "modloader/ModPack/Sound Pack/Bank_020/sound_003.wav": "e9e042f37f97a67075bc3e4f3f17fe0a099d0cc0a59cca0d9734251690b4d617",
+      "modloader/ModPack/Sound Pack/Bank_028/sound_001.wav": "dc67d092cd98419eb8d34a306fc486625a643b1215aa37da870488d449959fe0",
+      "modloader/ModPack/Sound Pack/Bank_028/sound_002.wav": "85478f61fbc393928619f4979e8794e32d1a7c012bec1ce62bbda21cd79100ba",
+      "modloader/ModPack/Sound Pack/Bank_029/sound_001.wav": "d6fa7a8f0596f42dc509fd5a2d7dbabc5cc51f53e5b38862b78d621c4f5f4a78",
+      "modloader/ModPack/Sound Pack/Bank_029/sound_002.wav": "e60d22b64cf6f8088d9c874ea281abf68d3f2101c7ea14833f3841901d7d5c84",
+      "modloader/ModPack/Sound Pack/Bank_029/sound_003.wav": "029447a61aec74449533fb23a814f5a0c18adfb762d11a388c28da3655b1e164",
+      "modloader/ModPack/Sound Pack/Bank_031/sound_001 (alt).wav": "f070dd496a27ea5cff614a39e7403d92cb4b7ce47ce9ad29580f7102a6b40c30",
+      "modloader/ModPack/Sound Pack/Bank_031/sound_001.wav": "3103b327861bc1576264fead4c0d53f6a41ff70c193a3d21200a5be7ca425a0a",
+      "modloader/ModPack/Sound Pack/Bank_031/sound_002.wav": "08a10711d46b9a10545beb139b893b0f2286ca3378775503d81445e523b7f875",
+      "modloader/ModPack/Sound Pack/Bank_032/sound_001.wav": "fde650fd78c3cf952bb6b2207e66ba31961f4b044c2b1051c5ca613454ef3b77",
+      "modloader/ModPack/Sound Pack/Bank_032/sound_002.wav": "7bed019c508d62ed6912d200bbfa2c82d257bc567ebfc3ea47c89f31f9b63a3b",
+      "modloader/ModPack/Sound Pack/Bank_032/sound_003.wav": "363e80426693a94240c9d395cbd54597f7a39897024dfe8e49fb2472636d2711",
+      "modloader/ModPack/Sound Pack/Bank_034/sound_001.wav": "905f7eeed393c50fa090fd32d20517fd89ff6010f067c97fa9ffc8e8416a8d84",
+      "modloader/ModPack/Sound Pack/Bank_034/sound_002.wav": "1726c8f3e4a3a7e003b112731c3fbb1b670392dad517a79f4ef0c8d9ce3a2982",
+      "modloader/ModPack/Sound Pack/Bank_035/sound_001.wav": "23a23cf82f5b2ed2edd7fd258931e7bb70ff05e89b96d452304f9669dce6100c",
+      "modloader/ModPack/Sound Pack/Bank_035/sound_002.wav": "77e637fadecd769aef7d8ad4fb070f9df7796ce27aeb7c24be48228206c1fc35",
+      "modloader/ModPack/Sound Pack/Bank_035/sound_003.wav": "3dea202df5c893629308174e5ee814cca4cbcef8b4fa3b895fa45398664f726a",
+      "modloader/ModPack/Sound Pack/Bank_039/sound_001.wav": "34b06d0b7546484599ec29cc6a58381d95f2a646edf3caa33a431c71249d8ec3",
+      "modloader/ModPack/Sound Pack/Bank_039/sound_002.wav": "067943a8f889bb2b49b61281f06e461a90f16b1bda87a5554ce90811477f5672",
+      "modloader/ModPack/Sound Pack/Bank_040/sound_001.wav": "ec5fcabbee080f6689f539c741d69a93e04c8b2ddf323a659b5215e6ef3ce77b",
+      "modloader/ModPack/Sound Pack/Bank_040/sound_002.wav": "1baba9317d81bad4b3e3dd050affcfcff0db1f74a5de5f1cbe8a8186e8172718",
+      "modloader/ModPack/Sound Pack/Bank_040/sound_003.wav": "464f86d79ca6eadd9e8514a6c6b1678684b454d72a9ffcacc96fd2484a244865",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_001.wav": "09fc0eb281175014045763ce79bdbdd2d3f4c12f72a8ba8646743912dd76b857",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_002.wav": "09fc0eb281175014045763ce79bdbdd2d3f4c12f72a8ba8646743912dd76b857",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_003.wav": "ae5fbf8f3316150d0e73cc19f6277162b630ffddc8b122437374360cb52b18cd",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_004.wav": "ae5fbf8f3316150d0e73cc19f6277162b630ffddc8b122437374360cb52b18cd",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_005.wav": "173641e1b5d1bb51fb65fb0193be79676e24d86eb561fe8555f5ac44e33d3985",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_006.wav": "173641e1b5d1bb51fb65fb0193be79676e24d86eb561fe8555f5ac44e33d3985",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_007.wav": "52e5af14e1877108f844fa90b84725124be02af087df04f1ff348e685e59cb78",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_008.wav": "52e5af14e1877108f844fa90b84725124be02af087df04f1ff348e685e59cb78",
+      "modloader/ModPack/Sound Pack/Bank_054/sound_009.wav": "0ca26ed4d05b97efccb84f3549b8029a19241f9e3a816b3ae53d7e72c78152a0",
+      "modloader/ModPack/Sound Pack/Bank_064/sound_001.wav": "d7a411bdb266b6457f017682b497b178932b1903623de9beede0c6af1a90f0c2",
+      "modloader/ModPack/Sound Pack/Bank_064/sound_002.wav": "7d96b81a777a0d979de6791cf3c0e543c72029844b23f9c21e26bd522d091f63",
+      "modloader/ModPack/Sound Pack/Bank_065/sound_001.wav": "4b5ffaa538d6820a832c5ada39486b3bd59998ba1bdebbbe8162bcc0f673055a",
+      "modloader/ModPack/Sound Pack/Bank_065/sound_002.wav": "1baba9317d81bad4b3e3dd050affcfcff0db1f74a5de5f1cbe8a8186e8172718",
+      "modloader/ModPack/Sound Pack/Bank_065/sound_003.wav": "7f8f4585a541dde1f496f092586b1951e881e0a81dec9de5f3a556adbf0dd35d",
+      "modloader/ModPack/Sound Pack/Bank_068/sound_011.wav": "dddbe3c40d227041e951a0e770d2bc0c8dda5ff92acab654508d2246d01263b9",
+      "modloader/ModPack/Sound Pack/Bank_068/sound_012.wav": "e7ab70cff5e3dbf571902a4966e0c23c26769e56db1b82b00a322a1d16b678b1",
+      "modloader/ModPack/Sound Pack/Bank_069/sound_001.wav": "1eead3ee4f8ee89244d580200dc2bbef4344753ec1fba57bd41078239480e43a",
+      "modloader/ModPack/Sound Pack/Bank_069/sound_002.wav": "27d3477650dfbef8e6c98ffb10c784cda7b82f612a6b26f86db07dbc9860f7d4",
+      "modloader/ModPack/Sound Pack/Bank_070/sound_001.wav": "7b639e60a055a03a0cd8c9b544e6270151f6a16338b1378a53ab019dac96bfa6",
+      "modloader/ModPack/Sound Pack/Bank_070/sound_002.wav": "71b06e0b08243ab5d3accd6a4e98bc2cf0afe99a5d260944db9e27755751a1ab",
+      "modloader/ModPack/Sound Pack/Bank_070/sound_003.wav": "029447a61aec74449533fb23a814f5a0c18adfb762d11a388c28da3655b1e164",
+      "modloader/ModPack/Sound Pack/Bank_077/sound_001.wav": "8dddd9fb45ac4c5ba71468b7112107393e615a04fa78ed05138227855e2b61a9",
+      "modloader/ModPack/Sound Pack/Bank_077/sound_002.wav": "23b987287bb716e5231e6b3ae274b243443e82ced08bbefbadceba47e568fb84",
+      "modloader/ModPack/Sound Pack/Bank_078/sound_001.wav": "2ca87eb933dd38340e24fe087246f5553d92b2369a8004d8d5ec1108690e78b1",
+      "modloader/ModPack/Sound Pack/Bank_078/sound_002.wav": "c5f2122da59c47d24e0274cb40de084d7ac85a219f890dbf726ff060c33c0ca1",
+      "modloader/ModPack/Sound Pack/Bank_078/sound_003.wav": "e02f0ca1a93d47fd0d5fb50275edc990ca40710959b67f8f5a6afbc8addddc5d",
+      "modloader/ModPack/Sound Pack/Bank_080/sound_001.wav": "d4215591ec932a406972eec7c82eb3a4fe98bdc1398a94c633f414e10fab25a4",
+      "modloader/ModPack/Sound Pack/Bank_080/sound_002.wav": "14a2511b9a97b83607938d25c87c34fa5d0b1c5d8bb44bbe7b38cc7786c002b7",
+      "modloader/ModPack/Sound Pack/Bank_081/sound_001.wav": "c135b75a63c54762f6eeda2428084ecad83434025c612dcbe8cc3d00a6f5b5eb",
+      "modloader/ModPack/Sound Pack/Bank_081/sound_002.wav": "6385e905cf43af0fd63b9420e44bdfd64a8192d10371e6e955fbdb8d690955f7",
+      "modloader/ModPack/Sound Pack/Bank_081/sound_003.wav": "65fb32d7c5cc59c0e71b3775489146d312a91cc32c85ad7df5b8e313fb962099",
+      "modloader/ModPack/Sound Pack/Bank_086/sound_001.wav": "281e90da2ba895b78484263e34bb06f662dd9e857cb00a19dd21a2010c910940",
+      "modloader/ModPack/Sound Pack/Bank_086/sound_002.wav": "8294f939ccee423d6c1d147766b2918cbb25dcb0c4a388194f3266b9ff124877",
+      "modloader/ModPack/Sound Pack/Bank_087/sound_001.wav": "e693b7eac46981ea508b3240983f57ced8891ca3a9ae2853a245859f12e00a46",
+      "modloader/ModPack/Sound Pack/Bank_087/sound_002.wav": "b671f361a2fa5b269c7ed788ba55d8618ea73785d761e89b58e7509fae8dd3ea",
+      "modloader/ModPack/Sound Pack/Bank_087/sound_003.wav": "f3efcfc0da38c0f89f9893633357600c6a4ec742cc7c383c424655c32b072bed",
+      "modloader/ModPack/Sound Pack/Bank_088/sound_001.wav": "d7a411bdb266b6457f017682b497b178932b1903623de9beede0c6af1a90f0c2",
+      "modloader/ModPack/Sound Pack/Bank_088/sound_002.wav": "5c4dce112b45b54697076b1520be59a9125ac3c0ff33fb3548ca43feffccd96e",
+      "modloader/ModPack/Sound Pack/Bank_089/sound_001.wav": "a7de3807e9f52eccd5c2cc510807c6a6841555e40a74a82b17ba38dad15646b4",
+      "modloader/ModPack/Sound Pack/Bank_089/sound_002.wav": "1baba9317d81bad4b3e3dd050affcfcff0db1f74a5de5f1cbe8a8186e8172718",
+      "modloader/ModPack/Sound Pack/Bank_089/sound_003.wav": "b32a08153e05c035e3225241efc6a373be64f093aa59fd672afe8303f0160e14",
+      "modloader/ModPack/Sound Pack/Bank_092/sound_001.wav": "0b898b8c14bc73f5f03b102d17d1c1cc06a2f56a77913fcf88690b78a7076fda",
+      "modloader/ModPack/Sound Pack/Bank_092/sound_002.wav": "19136adb65880ea7d156bdcbd4de50227013009b18574d92a136866205870057",
+      "modloader/ModPack/Sound Pack/Bank_093/sound_001.wav": "4f9e39f90758f1fc24eba4bf3ca31852ba4f8cfd3ffd4d366520c6825f0fbd2d",
+      "modloader/ModPack/Sound Pack/Bank_093/sound_002.wav": "1baba9317d81bad4b3e3dd050affcfcff0db1f74a5de5f1cbe8a8186e8172718",
+      "modloader/ModPack/Sound Pack/Bank_093/sound_003.wav": "861bddec97f2260c32c74ca7f071594c99ac55e0c173006b1edd124c99bfab8f",
+      "modloader/ModPack/Sound Pack/Bank_094/sound_001.wav": "2e0019a9e0f3315a1ff5e5d000a6da46b642cf4237f0b772e1e4e6964f8c0273",
+      "modloader/ModPack/Sound Pack/Bank_094/sound_002.wav": "d9fe58bf91a7d7fec5b2e9d1f8ab70582994554193bf107e4be9b144792871cc",
+      "modloader/ModPack/Sound Pack/Bank_095/sound_001.wav": "36ea2ba0b14de99e4575f44a33229148f27d9b18e655a8265041aa2f65249f0a",
+      "modloader/ModPack/Sound Pack/Bank_095/sound_002.wav": "8348f783db8b63a425282652df8661778e24abbba20b705a70d1a9e21012ff56",
+      "modloader/ModPack/Sound Pack/Bank_095/sound_003.wav": "e9e042f37f97a67075bc3e4f3f17fe0a099d0cc0a59cca0d9734251690b4d617",
+      "modloader/ModPack/Sound Pack/Bank_096/sound_001.wav": "c42f9edb6d356e22834086393ea3a98f939da75176cbb1c63749a810294b40a2",
+      "modloader/ModPack/Sound Pack/Bank_096/sound_002.wav": "7385526a12c391dc65098ddb03641efa87eac1ab9df8d67a3d17a2bab9fb0dee",
+      "modloader/ModPack/Sound Pack/Bank_097/sound_001.wav": "f98720f142e95e4b6d6ee5f19ebe42c5746e2a03568e0343954c161ea6dcaa4f",
+      "modloader/ModPack/Sound Pack/Bank_097/sound_002.wav": "7d08dd580ea0f0df398226e22dac14d0f0703cd722c30ce77a453c0c0e0630b0",
+      "modloader/ModPack/Sound Pack/Bank_097/sound_003.wav": "1c301a8f414a24654dfa1b1c17ae17435ed1853be0ef2b658db5a3498eff2a58",
+      "modloader/ModPack/Sound Pack/Bank_108/sound_001.wav": "f1962af49cd9d25a4e2301bb08d44db38de9af36524bc6afd824713220d5786f",
+      "modloader/ModPack/Sound Pack/Bank_108/sound_002.wav": "f8909ccbf1e94359e07c68080e4b6aa6de0dc4e59d3f36798f3156247cad5b88",
+      "modloader/ModPack/Sound Pack/Bank_109/sound_001.wav": "81ae6ae36538fb6db63e32e0310a731ecf5ee05aaf47557d72225fd753068260",
+      "modloader/ModPack/Sound Pack/Bank_109/sound_002.wav": "6a9d06eef207f63d3640782deba21d1a0704e37a97ecfcee6cd1be77c813df5b",
+      "modloader/ModPack/Sound Pack/Bank_109/sound_003.wav": "640c0b59462f0dd767d24fc94b33cfa7adf2aa9f1642185fbeaa146829ff61e6",
+      "modloader/ModPack/Sound Pack/Bank_118/sound_001.wav": "047194efcbf43dd5384b09fad6e1a5807a1602f62107c40beeb26ebc97dcb589",
+      "modloader/ModPack/Sound Pack/Bank_118/sound_002.wav": "8fad8e52fa1bf4d5abb863303105ea252ebdfa85809ab8206174a7e4592ad881",
+      "modloader/ModPack/Sound Pack/Bank_119/sound_001.wav": "279c4b7b0b928d90ccf7ad5d88642361918418b5d9cede0d86c7c0d5e089ad5e",
+      "modloader/ModPack/Sound Pack/Bank_119/sound_002.wav": "3ccc8817be0283a55796e8290571e0129003f5bf16dc15a2afcf1f093ecab48f",
+      "modloader/ModPack/Sound Pack/Bank_119/sound_003.wav": "c3bae1a4f140cb787e18a2f138bd614bc6973017d27d3c61b26b4b40dbe6bf88",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_009.wav": "1f9732ac17d883efb179d00cf91c4944c264fc49104897139fe1fae5069f1f08",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_010.wav": "1f9732ac17d883efb179d00cf91c4944c264fc49104897139fe1fae5069f1f08",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_020.wav": "b1fd7aecaad071257a84c0f93b568df41725ea9eb07e4fffcb20a5a24670f4bb",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_021.wav": "b1fd7aecaad071257a84c0f93b568df41725ea9eb07e4fffcb20a5a24670f4bb",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_025.wav": "3ed90346cdb1e1599ab28d342dbbc36ee2e4c8e4c784fbd18e9ad1fd03497d19",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_026.wav": "3ed90346cdb1e1599ab28d342dbbc36ee2e4c8e4c784fbd18e9ad1fd03497d19",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_034.wav": "647ca27dd76a7b51f389aed2cdbc71606fbfc638074abdaab25f910a8228b361",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_035.wav": "528b1b417d07f2492eb6b79d0fd5a9afc077374d05c852910032514ada7ff90a",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_036.wav": "499d4e3b09bc684097a4fa0dae9b7dcf6cc871cca01568058a2de834d0aa18cb",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_037.wav": "faa8385702c5506864624835c4e76751e13777ec713259563d0cd2e01b09f700",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_041.wav": "f685ecbac61c79a07ad0eab47cbb30bc52579a6df2b9ddce9ded4f0150e2ce11",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_042.wav": "36374a940b1d7253c156961b6085706f06691184f8ff9d02c065c249aaf0d262",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_043.wav": "a80f37fb9877f0db5def2460e9e42f49a248e831313f149e2828ef187d721291",
+      "modloader/ModPack/Sound Pack/Bank_132/sound_044.wav": "9cfbaadf56160398108fab5ebea051e7ac425a3c086c4ad1dc250edb28247c70",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_001.wav": "d467242392e5fe0efcf9952fbfbb91bdf3bc548e01726670b6b695168a80d00d",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_002.wav": "d467242392e5fe0efcf9952fbfbb91bdf3bc548e01726670b6b695168a80d00d",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_003.wav": "fbe91cebd4c2899552b3c189485f6ba766da274173d92db9c5b39177cd8ecdc0",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_004.wav": "f09bc188a9f6f7775776ec14b9c6b6df9a0e86c25fd0131a51aabe5a9529588c",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_005.wav": "a703f934b7bdc95b44d6ebdb08565bd2e1d4d9db07dfbce3f53e0f633931d9c0",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_006.wav": "44ade687bcfedd29b5cbd588487a31e4f0fcd1cf7e5a78de83852414adb807d5",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_007.wav": "ce1a15ee8d1d4ee75b9b5b4401063230549a80ac4962c1bc6986239f26864464",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_008.wav": "ce1a15ee8d1d4ee75b9b5b4401063230549a80ac4962c1bc6986239f26864464",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_009.wav": "c6fdc436e1cda691c6027b75c41bb2bf7b5e08473a36e7cf376980b26ffca25e",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_012.wav": "f83317a00d153dababfce807a16248b61598c3f1fd90d172bae7812ca74b6a8a",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_013.wav": "3e9ff73a7407d8a0fc30a5243657ef06e1f2acb171b0dea944c6075d21e79a0e",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_017.wav": "80eb549e84a9e8c2df34d1065c2152ace119a3b4d807a646b3b8d1f4fc4fc060",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_019.wav": "35534a3fd59aa91d2e24d90e55c31312ae0b6a0cbddd09e749a44079500b8f59",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_022.wav": "2f5a68361ba62639edd778a71979f160dcfd7bd9d5a20498de0cbac143e1f29a",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_023.wav": "a752b6fb5532f32838e5255ea8a85c6c5ed102ac132e532090394dcaebba121f",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_024.wav": "f946eeec99e7fbb29f2c8b374a64f6f0ed58ea8e9d3dfbdace2ab3803104b726",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_025.wav": "96970b859a67d8c65e6fa09200f31d62c3e579037fc623cf9bcf5a692d2b2cb4",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_026.wav": "3ad58a3da75bf79d48757bcade09e26cc6cec05a60377131e1827d19f6fc5b87",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_027.wav": "8422fc5cfbf0fa6cafcf3206d627b6c5dbc225ac7df9e308c8fcf16e3b91c874",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_028.wav": "c0b79e7c12d5734ec6de852a0490a861031f0d36407bcf27b0d4f118c50215f1",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_032.wav": "d62e6e80d04dcd1136ce3f608433e3896cb78b7a2cd3032e0c0114666242ccde",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_033.wav": "8181b60ca695bd3ee01f1f9e854cf2fd4bdabffd9f4ee5b4690c3e19a7d40f49",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_035.wav": "4a45b98faa5c257770a6057a2bdf1b58a983b76f7359c40543595935c5a2503e",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_052.wav": "68233d9eb6fc0bc212466b3acdfb4680d02009a9bd2c7ca4c4e67644e6e08f62",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_066.wav": "bf1d5645703453ee448d7295bcd0c4fca7b0f2ca489bc08515d1a90f84d6b4ab",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_069.wav": "964a8c7e9a1f754bcb1e3c76b5f9209c99605aeb443200bf6b384d1aa892724e",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_070.wav": "5e8163aec61cfffb456f1817904ad398d7e4ec13ca3568e5be38f261fc31f2ac",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_071.wav": "94211fdb2ce08756b21f9825b78e5493c868ebe4f9897df6e0bf31d5c4f0a399",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_072.wav": "3ea5a6d026a20410fb50a7a47a97cafb11ba8b6ac2491b5deafbcd3c41c8747d",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_073.wav": "0c38ebc304ad77ebb534e04b650a7d833a8302f0e6bd5ebb09198ec86c6221c5",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_082.wav": "519ce8696d7be3066acbfd50d91e07797ae08d6bf370b801585a8db444c7c7ac",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_085.wav": "c119b003e0136caf4f90d6fc7d89264f5f31678a7043cff4cf08cec52999e671",
+      "modloader/ModPack/Sound Pack/Bank_137/sound_086.wav": "9670f73c5dc6cc49e25264d79893f025f3a913a1d63af6e263c5a91876ad4ec1",
+      "modloader/ModPack/Weapon Pack/Weapon Icons/WeaponIcons.txd": "cfcfdb3ee8d7528ae308455ac450f29f8b4e345c0529168f5af35773764c980c",
+      "modloader/ModPack/Weapon Pack/Weapon Icons/WeaponIconsTXD.SA.asi": "4f8dc3dea5dc5cdd1a241c00e823ba3f1be3ad480b83fba296a30d3f941ea8de",
+      "modloader/ModPack/Weapon Pack/ak47.dff": "fe448f9cd5b6b064f04cdc40b099f04bda655bc55c054778a962be75b2465179",
+      "modloader/ModPack/Weapon Pack/ak47.txd": "de5558055a636a6204013ade7e64bd4e2efe94de616492113c990678ddb320a8",
+      "modloader/ModPack/Weapon Pack/camera.dff": "b56cb2dd93b68544b3b7fa424dd6dce81e1f41f28c255abc07d6136f89b4b020",
+      "modloader/ModPack/Weapon Pack/camera.txd": "0cbad7a690c3642be46de119fb93e67a62135f1ad836b36e62335af694a8e717",
+      "modloader/ModPack/Weapon Pack/chnsaw.dff": "fd61100771c64e03e498ac73b9585202604ca81c198e14a0383341247ca79f74",
+      "modloader/ModPack/Weapon Pack/chnsaw.txd": "da78a1f90287cca5d06ad5faebf4bb3054de8042247b80083787d5ed575c3db9",
+      "modloader/ModPack/Weapon Pack/chromegun.dff": "4a10dcc30f1e9d5a15d09bb763b9e2136aea9a657560d1844a45d8a38f4f526b",
+      "modloader/ModPack/Weapon Pack/chromegun.txd": "277ba84bcebce42443618a4a2d00fcbcc27c9ee10f7a1215391943e21df403d7",
+      "modloader/ModPack/Weapon Pack/colt45.dff": "5987b3466b3b036afe4e37c373d1ad4071d9a7c55b5fa79a04e5ba506d45116b",
+      "modloader/ModPack/Weapon Pack/colt45.txd": "b6f70db492debf5f0f192e26e5729ae768b14b1a59b4521b2b0d8f35459d019e",
+      "modloader/ModPack/Weapon Pack/cuntgun.dff": "7876903ef6fc83b4607e74a3ca7e1ed0f678af67c561e403d4d1c7131dd1b05b",
+      "modloader/ModPack/Weapon Pack/cuntgun.txd": "36cc61ab80a4c6f5f1ce1c5415d331638f8995b95b7cb6439f73bca7fe6b6b28",
+      "modloader/ModPack/Weapon Pack/desert_eagle.dff": "c66503b17ace7db955f2be3b7d9a58215fb909cfeede8364d2d06658ec249e9a",
+      "modloader/ModPack/Weapon Pack/desert_eagle.txd": "366c6ad05f6791c3324f491ab375ae59bd495e1657e39b043d5500d98a09f117",
+      "modloader/ModPack/Weapon Pack/fire_ex.dff": "d86e9e841ade4201054b23325c8172bc3704e5c89242d4f99bb8c4a36ea2e35d",
+      "modloader/ModPack/Weapon Pack/fire_ex.txd": "42e25161784bdf9812840b540ca5190f714ead35004a913938d25997d2d2d2c8",
+      "modloader/ModPack/Weapon Pack/flame.dff": "b2e8f02c121778e6e21a0f06ee0e61873c760bddba1c3174a626584bceaf65f6",
+      "modloader/ModPack/Weapon Pack/flame.txd": "0fe25b7c7295225ff1af305cfe53479b6a14c9a2e79f779d2bfc65670ef66d4f",
+      "modloader/ModPack/Weapon Pack/golfclub.dff": "36733b4338e45a700dc8e4f604ff5e9752d97b2b1fb21775fe641fd3a9af252e",
+      "modloader/ModPack/Weapon Pack/golfclub.txd": "0c6655137459c362f729e9bda773129186650610b8ce4fdd6840e8996120b4f9",
+      "modloader/ModPack/Weapon Pack/heatseek.dff": "9adf7a6b4163ad126e1ff9a55f16db19250a99141b823fb0c9f0923ce1f8336e",
+      "modloader/ModPack/Weapon Pack/heatseek.txd": "810ecef8c42f0db117d5a1aefca5fdfa46ce116925bf349638ecfcec29b0baaa",
+      "modloader/ModPack/Weapon Pack/katana.dff": "ea96c14fccff2fb3e7531912a55937c44d6335af9962b8be26680361f0293199",
+      "modloader/ModPack/Weapon Pack/katana.txd": "53b97ed65ca9efd76858663523c8f45909bb43cde4b3e8a8f918539eeb860baa",
+      "modloader/ModPack/Weapon Pack/knifecur.dff": "eb57e7c7a5243cd1d021e5ac7c929ded3030c0dfdaacae97656ee19778e11d4c",
+      "modloader/ModPack/Weapon Pack/knifecur.txd": "f616869dca78e4ff2bdb603a85bc2b3585051083e82b574ece99fec04d4e1375",
+      "modloader/ModPack/Weapon Pack/m4.dff": "a573ccd97758b441c2f08efd6e4f40582cacfdef82815c85d687f640bc717783",
+      "modloader/ModPack/Weapon Pack/m4.txd": "c1afcc8b77f4ac30e4d82604457cbd4c8c2acb39fd0677479ef8017c23b28af3",
+      "modloader/ModPack/Weapon Pack/micro_uzi.dff": "82d94efd89e157fe421c567c741d621b1e23ac7cbae28d1b145f652350516aa2",
+      "modloader/ModPack/Weapon Pack/micro_uzi.txd": "3c06701841347dad7a94696b8284e5639ddbbab866009488cbca4e70e0c64113",
+      "modloader/ModPack/Weapon Pack/molotov.dff": "c30f6d84ee71e78979b31175d31279c14e42538ef5bc49e854f7426ec60c5c99",
+      "modloader/ModPack/Weapon Pack/molotov.txd": "3316b50cecbc2be86c4f67339d9c834db94e8e94774961eba966e5b973545a33",
+      "modloader/ModPack/Weapon Pack/mp5lng.dff": "50568ba786acf57cf7e16d518c6f13dfa2df12b581b62075050fe5423994c84a",
+      "modloader/ModPack/Weapon Pack/mp5lng.txd": "c41d6e88805b40e18d071aef51b78aecfa72a9615ffae32f7915e8adaf3ca9b3",
+      "modloader/ModPack/Weapon Pack/nitestick.dff": "b1415eb1a1f1195ee0a9741bb2227ee5f325578eead6a9d4c520eabc2668d10d",
+      "modloader/ModPack/Weapon Pack/nitestick.txd": "3ff751a6d97cddfa8543606247164cbed675179323810b79d435fd41a1471cae",
+      "modloader/ModPack/Weapon Pack/poolcue.dff": "e63e88c6cbb79dcaffeab718f55699594f41f502a2d92309ac540c4e90594ec0",
+      "modloader/ModPack/Weapon Pack/poolcue.txd": "1fdc0acd25773ab89eddb6e224ac7ff5846851514795ef568a4ea3b9348c6254",
+      "modloader/ModPack/Weapon Pack/rocketla.dff": "f7bf7c2d202c1daebc1afcf5a51e965d2a5b76d50e127bb27395f7586a7194c4",
+      "modloader/ModPack/Weapon Pack/rocketla.txd": "2abe9d089a90df934b7ec101b4415d2647638494ffb1c67c7d6f07898f93896c",
+      "modloader/ModPack/Weapon Pack/sawnoff.dff": "deade5328f7ef3733bd7f0a9e5b7175a26e102f1f48b7b3c5aafd5351099bb39",
+      "modloader/ModPack/Weapon Pack/sawnoff.txd": "ec54b4eebb573c31b81c63c9a17f90b685143cac773a971f38fef90e75d347e4",
+      "modloader/ModPack/Weapon Pack/shotgspa.dff": "8609d7493dcfa0aa6102c5546e5798dbca4362f8b50bd61d551cdf860da952ba",
+      "modloader/ModPack/Weapon Pack/shotgspa.txd": "e088ea28739352b2a68730b0b81ca98f37caf45de4a18eb77d053f8e2f4fa7dc",
+      "modloader/ModPack/Weapon Pack/shovel.dff": "460e48f8a30bd6a036f4e7571c4ed92c86a5f4eb12869c0080650932abd937d0",
+      "modloader/ModPack/Weapon Pack/shovel.txd": "d731f4c485d15f40710770ff7ea5ada0225e2fa449f9a5970c81753d40b4e7cb",
+      "modloader/ModPack/Weapon Pack/silenced.dff": "c54fc6919086ddc0e82a7063a57e7308eca4b2d33d5a9fe6c2b5e27531372e2d",
+      "modloader/ModPack/Weapon Pack/silenced.txd": "ccdc91da331b1e1bb98a647ae39168e2b79719b335be2a7ba4f1bd5646858b12",
+      "modloader/ModPack/Weapon Pack/sniper.dff": "6cbc768f7f4962cf9b471ad5cce064ad160696bed1025a4c20959daa208dd96b",
+      "modloader/ModPack/Weapon Pack/sniper.txd": "ae4489bc5f90ab1880e8b18ff25d15a42aa85697296d8282f3d76aaadba090dc",
+      "modloader/ModPack/Weapon Pack/spraycan.dff": "7b273f65cc3e15f107fb9ab748222a991486e2dc3a71f4de39c3fb3b6f2e4a8c",
+      "modloader/ModPack/Weapon Pack/spraycan.txd": "d25f3be65640bd33c81dc88640455dd957d24330a0c29832364412bb8531867b",
+      "modloader/ModPack/Weapon Pack/teargas.dff": "769c71c2deef0f525aea7ba76e7c36b0233a6013aa9ca3183013af3fddc43f00",
+      "modloader/ModPack/Weapon Pack/teargas.txd": "c0517730fdf10d2fa854e81143c0a3e6895ad333d1f2a6a2c1978fbe3817bc67",
+      "modloader/ModPack/Weapon Pack/tec9.dff": "0266813f586ff17e05f744e0e65bfe1ff106f051d58ac539b04ccdaf6cdc0230",
+      "modloader/ModPack/Weapon Pack/tec9.txd": "ac478114e60b4430edd1baf07be2dd8948c3bd10694e8e44e71ca686bfe27ab0"
+    }
+  },
+  {
+    "id": "reshade",
+    "title": "Графика ReShade",
+    "description": "Подключает пресет из семи эффектов через ReFX.",
+    "activation": [
+      "Home",
+      "PrintScreen"
+    ],
+    "warnings": [
+      "Выключите сглаживание игры. Для двух мониторов начните с 800×600. Пути пресета и кэша заданы относительно ReFX."
+    ],
+    "dependencies": [
+      "ModLoader",
+      "D3DCompiler_47 x86"
+    ],
+    "ini": [
+      {
+        "file": "modloader/ReFX/ReFX.ini",
+        "section": "GENERAL",
+        "key": "PerformanceMode",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0
+      },
+      {
+        "file": "modloader/ReFX/ReFX.ini",
+        "section": "GENERAL",
+        "key": "ShaderPackageListAutoUpdate",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 1
+      },
+      {
+        "file": "modloader/ReFX/ReFX.ini",
+        "section": "GENERAL",
+        "key": "NoEffectCache",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0
+      },
+      {
+        "file": "modloader/ReFX/ReFXPreset.ini",
+        "section": "qUINT_mxao.fx",
+        "key": "MXAO_GLOBAL_SAMPLE_QUALITY_PRESET",
+        "type": "int",
+        "default": 2,
+        "range": [
+          0,
+          7
+        ]
+      },
+      {
+        "file": "modloader/ReFX/ReFXPreset.ini",
+        "section": "FXAA.fx",
+        "key": "Subpix",
+        "type": "float",
+        "default": 0.25,
+        "range": [
+          0,
+          1
+        ]
+      },
+      {
+        "file": "modloader/ReFX/ReFXPreset.ini",
+        "section": "DPX.fx",
+        "key": "Strength",
+        "type": "float",
+        "default": 0.206,
+        "range": [
+          0,
+          1
+        ]
+      }
+    ],
+    "conflicts": [
+      "vulkan"
+    ],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 8055346,
+    "sha256": "1546462fcd39bcd17327621295a2b4de0bbab21fb9171d7183d24144af3e91ef",
+    "files": {
+      "modloader/ReFX/ReFX.asi": "9762ca888c7316332b8e0eb1ca55e5659556def0deda606973ef06f71db80fd7",
+      "modloader/ReFX/ReFX.ini": "fa4dbc7bad0399bf20ebbb1207f9d527e6618a4f6b5fd3f5197b5cf5df45f694",
+      "modloader/ReFX/ReFXPreset.ini": "2c32c9fcee16c8aec9f4220eee8db6adf559e7f95b2658b3cc4256e49e1ac4c6",
+      "modloader/ReFX/reshade-shaders/EffectPackages.ini": "ec1ac6972e6c54aead8ab2b7ba6d3a8b524622e73008d931e2669bc16341139b",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cAutoExposure.fx": "a11abf850c0922ed1a54fdc1d4dc381d320940372b875f7525837ac795fef53d",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cBloom.fx": "195c5c3d2a33c2f6e5f716d28bdf03b8741cba287928bae4076e611bfbc5f89a",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cBlur.fxh": "3e12020a28804f1675ddb7889ba3729394ad2b125c4a1bc1a75cc4db07118e63",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cBlurH.fx": "afdb0c4284e7fbfb73b0f8475cb3266d45ddcb4c71fba89ae204c638bef3eb57",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cBlurV.fx": "0c6e924e7c5cef6c3f14a34bc30275667570098afcbf7e0a363722b6b82bcf10",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cCAS.fx": "788a17a9576cea8872b781fed20914b59e97de68460d4fabb0df657af64ac45f",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cCheckerBoard.fx": "2ba2e796379c96d8b105460268d4e05f5c470cfa774199f6aeba591f33bd2477",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cDLAA.fx": "c7852d44efc440775f632ebfd9727edde9ea86ac063b0226ba53bb566ac6f20d",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cDots.fx": "8a950cff095002b67f37c70367621ef9606bc07d6cafd244d36c17325487d0cb",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cEnsor.fx": "abe340368571641f17988961ccf694f044308c1e3fbf70af0a4117fa909cf12b",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cFXAA.fx": "dbb4323f5dbc8a5d4920e5b9d7c7db7ed58012fa925215633801dd24dfe89fa5",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cFlow.fx": "38c5b6727f8397d21ef746a14088c66c271c90b93be7ace9ca6be54da2b0942a",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cGhost.fx": "dcf4b79701f659d7aa600f6a070c160e5ec4f6976eeb7933155a9a9b9b29c2a3",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cLayer.fx": "44159387b00f727a9c69323e08fda5d45347842d7eb1bf65468d9b98fe2553ee",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cLayer.fxh": "c17a6b736590f6c32c10c5afe776244ac5fde36d94255885bdb5f0f7b8af9f23",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cLens.fx": "da5a1c9b465300aae120d8200708dec885d2a00938c5a679c4c8e72d471a307d",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cLetterBox.fx": "a3b65b00f93aebf80034d4f930f30040519b4962927cd0801b3c076186e6008e",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cLipse.fx": "41682368f41f54e67c81c83f5e64148a9f1fda42c766fab34daec61304f1c06e",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cMotionBlur.fx": "8af3b7535dfce736c668c08c7e56b18593feca5fb3ad727bfb7d8ad2d7238ead",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cMotionStabilization.fx": "988b8d27f127b5c7258b82aa86407af3637e64d05e9691f9fad69354fe5c1547",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cNoiseBlur.fx": "5786b34a1eec73f73dc49413808e72fe6e2d6251ab6fae18762fba7365576004",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cNormalize.fx": "3743097dff3dacd008777800d899275b54e7bd085ae125a6f4d56d058a085c9a",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cQuantize.fx": "de6f54473507b637c37cea07b560a2df1411d6cf25a2c60236945976ad8d8b24",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cRCAS.fx": "1611c2e3ab84d1a484dff1b662b38c965becc2422e2da0db5fb2cdb947cc56f8",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cSolidColor.fx": "fe569a2134d9fe6a3a898d097b20e22c11e11c175206b085ebe170c106dceb8b",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cSpace.fx": "1e75c3d4e4f2ff9f61d543fed4caa3ae15dde94b673302ca9a12c92845f3c21f",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cThreshold.fx": "cc3c5883c4986210b63939a2483ae06860872c3f3c89c7a98ce907911ac1d5f1",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/cTransform.fx": "7dfdc1c30dbb8a89d09e33e3f2be89100a1a0a1f433a332dae4329078f943be0",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/kContour.fx": "dc28d94c3c40b9a8676b76879e3a427f243f21c9880bc8da36f1dceec000be36",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/kDatamosh.fx": "b7f904b86226a14608e8734ae130f89f0fa6c4cab9e1ceef6f5eea2edbd7b986",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/kMirror.fx": "856ec11304165a1335143c1bc7f947544b605100be5d5cf722641d2cb387a04b",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cBlend.fxh": "554dd87328061f918be79f3640d96f2bced30345e43fbb9fe8d4deba1a51d648",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cBlur.fxh": "3aa83e0b1a0f56248e16cd7e10a9806a83c31ea9ce8258167c05bbde95df9909",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cCamera.fxh": "2782e1aec46ec4ed0525785a27f047f997e7817e5d2da05641c93a2a8ad6eecb",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cColor.fxh": "9ce5756a29246bd57c5dd3dd8188a063f61647592b9eaf52b4559285c9eb6cba",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cComposite.fxh": "a8dad99d2ce59c2f24222ea841888b659bb4776ccb952f6c1ce5870a1ec64091",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cEdge.fxh": "baca32ddcd62664635bfbf89fd813ad546bc9cb98e4a3003e1cf1cd87689aacd",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cLens.fxh": "85e5cbc3a284328dba3c36411b62185b7bae073b975edb31f97b9c19e857068e",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cMacros.fxh": "503825e1e3e8823bccef5127183dd80a79e6ad04b93f4b07c7130bf441a8e92d",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cMath.fxh": "ff01d37c4ad8db69433d1f4df497592727074a07ab35c8c95c97a79073e87ead",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cMotionEstimation.fxh": "fd693ed675f803f9cc58f3d34b021c02dc66cda16240b81983f5785846ee9c82",
+      "modloader/ReFX/reshade-shaders/Shaders/CShade/shared/cShade.fxh": "c5afcb0a9b0cbe605b40b163dec9e808ea1991eeccf11481b00b1ecae6cc1053",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/ACES.fxh": "ce167f6a57a1b31414cd494672d4f4d923f8807713a5c64021951bae0b4f18f6",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/AdaptiveTonemapper.fx": "198b6049a28bf34c17618933704ef4db47af4081c80c89f2c34218cccb58ed3d",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/ArcaneBloom.fx": "ff50c72030922b213eb8fb003aac7de6991ae897a7245816c49dc587c1d301d4",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/ArcaneBloom.fxh": "8e044eaa5f544c304612bafbd887b3b0f6bc263fc858808932a7fe72c3173c8b",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/ArtisticVignette.fx": "1d67b79d45c4501471239ff40326f1d2a78f0a15d962c35e623355683779a6b6",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/AspectRatioSuite.fx": "833275ffde6f26a12c23d7a5e252071a6f06c3e39b0a1c521a2d1402f373fa30",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/CRT_Lottes.fx": "6b214f43c97650a34d9848211402b475627092e127258f02bb0c5919451c9b20",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/CRT_Lottes.fxh": "fe19870235b2c4c166bd367227366aae115e9ac9ef60e84774a069d4cfc0b1e6",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/CRT_Yee64.fx": "3e729228a06ef5cf43f171f388cd9647d0ece230d4faa709cd977740648d82c2",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/CRT_Yeetron.fx": "2ff257586b7a9ff411e26161cd3de575c72a32913e7204dc3189fbed20b3e0d9",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/Checkerboard.fx": "57a5e8a14571912153282d7cf8ebf8fa4158b29efd7a87bac601a2ea61af977e",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/ColorLab.fx": "080ad3b45337033c1e54785d41440b05538b923e3d6cf2a324bb58e0cf4e1487",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/ColorLab.fxh": "143de8db09cdc7de9aade0c660b85abbe8b411918fb238d905621c0e4b07b39e",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/Cursor.fx": "34c9ed71b8ec01fa816ed442d8926b72177c9c5c943723a0c6fac56ec96d89fd",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/DepthAlpha.fx": "a3eea185b0006060c42c0515bef355a82593d5dd43f5fd22b3eb7d4a3a77fb06",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/Dither.fx": "67658c7da898f5697f1459ffee3b23637fe681fef0ecd357d2c487320e389b7d",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/API.fxh": "ac9e7a338e442525770027ebcc1dff8bff927676a505e39b92ca1a984af01d06",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/AspectRatio.fxh": "eb9dd2001437b89f1f8634a9211ce6ec24fb10e0cbebec27817625f46a02ec40",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Blending.fxh": "104a7d9e685171d7b36d8ecc1958ea785885cd7f50a143887c46091a91a36f4c",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Canvas.fxh": "926b3faf59cc0fc409bdbc4df87a87eab4e00a0ce2692fbe05f9a318cedda86a",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Common.fxh": "7c2a8920fe9ed46c8db54a1a19fad372a0313ae552dc95487c11a27f7aba5f77",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Convolution.fxh": "86e31be024a51ba195bfb818f844ad323e2d410e9a8a5460f7daaa7bc1643f51",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Digits.fxh": "820ccb3ed3ee3160517df4fc5c51e8a912189eb234614be0a04a6f36302ee352",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Dithering.fxh": "028c289bd80055817fef4dc1bc21840a6291c21b75e3ed33bb1744915527910d",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/KeyCodes.fxh": "0972534a18da30ea697509badd890e2a3788ac410f50eff9bc0b5709aacb684f",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Math.fxh": "163467f306363e63f7d8a4c4a04e40c5a4a5f82d0015f351d009123fd3b8310e",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Tonemap.fxh": "5f3933c2ff0061c00cd1a83e4db32ea0ef496fe4ea6d9e1d4acf5cd23d83d54c",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FXShaders/Transform.fxh": "53e35896ee31685489a043b3ec6a2f4c656088136f11c94271bed75aef832268",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/Flashlight.fx": "6350360a5c5dfb449edeafc7891411a5689f17df7c493e9514a02f64f8e66948",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FlexibleCA.fx": "f3569d80a175212ec25d73e2b3b11632a454ebdcd780b26997c895448cb36e90",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FocalDOF.fx": "d398bcd371e252fe7ed958090d1977040b956a3e0fe0050f7998510cd7b30fed",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/FramerateLimiter.fx": "7b374de8140da081cee75dc4a07b3cfbda8caebc305776973837fd3c70b1c24c",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/GrainSpread.fx": "38d2ddb2f8b7afff9854198930ec4c7b3641e95b2927f79060e8dc54c73c0c1e",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/HexLensFlare.fx": "224bdd322e524662c4dda8efdd8236e9acbe6f98f5206a04f33e4e34c269ef76",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/KeyCodes.fxh": "02a0b2ec1358ea13bb0f1a6eac182f04fe1cd6c2441849fecb5d0330f8b638c4",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/LiquidLens.fx": "a15cd1f7e8dc85fbf0542da4a38c40ebd0f3c1d078b13e6c8c094347c7a9df29",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/MBMB.fx": "08f6962db97e9f72e0f8114a4de8e9ec5ebcf5d2434a2038c8f25ddbc1ba082f",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/MagicHDR.fx": "cdd76b7e47bf84fbc3a40bf5ee486a770e28b603bbf342aabd492b1c070bd91c",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/MinimalColorGrading.fx": "088a5e49acd1cb40bb493d8fa079fda449507ee681e32e5457b0e96f59cd7fbe",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/MultiFX.fx": "18fec73a43ecf4881475039a8cef8c2cb0488aa1266406b4dbf290a071c29658",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/NeoBloom.fx": "accb2066c59bcef6ff5eca86cc7131bc869cf9d55536684de26bd254f349e7e8",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/NormalMap.fx": "643b4d49934e04e22fd618da963856ffcf8e335a4ddd6551a3e18f7bf8faa27b",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/Overlay.fx": "65d846ae91e50af9c34a1b3a849cbeb2080bb7d0125e8e664793af3e38f0363d",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/PiecewiseFilmicTonemap.fx": "7062a9b2ce8aba4d17b84981f7a222ec685e87f25db564fc2e082a70ac27b5d9",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/Pong.fx": "cbdcf4b46d16d8fa433673868491396269efc3164aa3923048b2945b22c09c1c",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/RetroFog.fx": "77c09fd0aba79b3f52aa9cb2cb1289928150508cf2bb31ea807c88dd3197d4bc",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/SCurve.fx": "cd08d31165c2b14b33c6b8323992639b20dfbfda71fed5d3ec85f2aa496f7f79",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/Sketch.fx": "0e63beb41a7123235216f160361761a0e0c7fa890747fd6eb37660ebff39fb75",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/TrackingRays.fx": "0a73596b189d38316142f2bf04f2e92ba769f0f3628fb96d8f7a04c68cfa57af",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/UnrealLens.fx": "e87ea0afae6931a3104677edef093609bf834885f6f0b685310f8fac08bc493d",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/Unsharp.fx": "022498b41f41b764c3847180d7ea809672c52e4d49046a51835a71427dcf1d39",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/VirtualResolution.fx": "338770726b00bd14a96229cd4642b0a98df59c561d92824e1e0fdabcdaa10bc9",
+      "modloader/ReFX/reshade-shaders/Shaders/FXShaders/WhitepointFixer.fx": "f62687e0b1fae53c5a32271d1dd7ba911af330d6d8c058934dc3516b6ba093ee",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/4xBRZ.fx": "185f55ee229da6e0cfab85e9bc9c25b3a7bf5f56efe18947ad81294337d7028b",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/AdaptiveColorGrading.fx": "625ec3e1776841e6fb6c18282718e49e039ede978ed8bb51f5d287f6f94faf48",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Bumpmapping.fx": "7825b5416a782536e7affb5c29e7f0ea09894f6315399216bd3891e1ed73d518",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/CA.fx": "595353a28f582a71640283c245e821f719554e0f9ec7384cb1b6ded23dd81377",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/CEOG.fx": "69d18f43a7b0c3adf9aec3a0e1379de842209697492e2f690560b8b9af6dd699",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/CRTGeomMOD.fx": "301dc0bbb7dae1ea6ba3ee9aa47ddaecbc571f6c4b41142da2e83fc092be3c5e",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/CathodeRayTube.fx": "7d77e749856095d72aa243f0266965a4d7746749b034e43e0fa2997cbb2508f3",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Censor.fx": "99568116efe510860e8017cd68f42031e96dcb80c0a046b25e663818e8972d5d",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Censor.fxh": "d822d93d84d42fe036ebc0751a1453b3cadf72f005311d7a80799b2ce3d95b69",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/ChromaSubSampling.fx": "555f3bf2ea4833d5fc95805c9afff3a547631ecc9b25fc40939b633934e4b2df",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Clarity2.fx": "7b9e1f4920befe998061f8445599a4fbdaf8cc27506933d2a5c17b2dea0b9b2d",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/ColShift.fx": "e2d8ea098181de64446e86109025aa9af7cb71936f7eb3a38d9f79367f02fe91",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/ColorInversion.fx": "b7fc0712837d01807e8d890e7681097faea6011c3c5a1854bb57eb6372f6bc80",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/ColorMod.fx": "6361275602b80af4456942b72108e51413ce177cfb49806b797716e1a721e865",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/ColorToAlpha.fx": "4b636b6854b2e6bc4484eaadda5373087cc6d392fe028b9494c6dda7c2663afb",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Composition.fx": "bca716e8758b89cdfe86227a40af6f41a3b7e7546e9872c6d057ad7de9b69f55",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/CrossProcess.fx": "2df7518b00ce60f8c1e1901cfb22d69f33cbd620624c7483fabd747b95b26294",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Deblur.fx": "2cba732d9cd43c2d78fccc3ef6bc5587af5d7ed08a8ce5fca1872e7238a72ef1",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/DepthSharpen.fx": "7940788298537a51ae0b27f2689f48bf602cb52c0263bd1b49c7383b503bccde",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/DepthSharpenStaticDof.fx": "df44c438f433167761d3fc74305e2c8aa85edc4a8bca0c09b69db265495057d9",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/DisplayMod.fx": "0aa8ad4a9ef84499af7d8a51d1e0d5deed840bc2602e48bb8c78697e38f860d4",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/DropShadow.fx": "c90b1d6b312794adf4d490fa98e027c4a9d57736e8977a50970535d2b393868d",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/DropShadow.fxh": "41ff7a9893bc883898aa03a9365cb81acb91e636033193da1359d35c36606e0e",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Emboss.fx": "3959a2741846dd9668080482bf41a7a0f0a0224c34b16e4c1007c6069e8244d4",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/ExtendedLevels.fx": "652ea563e86d375f013508d006f14cc3d8c14a21380add1b217a8286aae0a3ff",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/FastSharpen.fx": "79843a0e032434c8d8081267a76ccf2a20148ebd2c38a222bee2f674d6be9e80",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Fisheye Horizontal.fx": "031da2ae51e0abab96823d732db991f2e34782d11f73cff9e344293f421ace98",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Fisheye Vertical.fx": "0ce5da80bdcb71c01acd9badd955a8c0c418bd5779b773343ee42f418837b0ae",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/GAUSSIAN.fx": "3bd4caabc512a65531849f1c8d5f08403a244d54d407a2f5000193e674fd15ff",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/GaussianBloom.fx": "183c76730dca648eac743a17dbe3f2eb58fd25026a01f0eb432b838d6457b640",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/GlobalAlpha.fx": "a3ffb6c533d5550fa9036e8dbe2736ad02133a05fa078381d2e7ea79879480b1",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/GuestCRT.fx": "a3e74fc8aa840e2c451b58179dd10814db7fcd67276ba22439c2e4934284d73d",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Halation.fx": "2294537438878838e33d8671683b6237f4eb6a252c98e671a10aaf06fc1bca93",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/HueFX.fx": "a73c6dc17e40824858aeda81334998369bd52922dcd7bbe01a843cc3a5bf98cf",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/ImageSharpening.fx": "d136fad7ae5f503fcc6b8821fb6926b1df416fef5fd5227957b372fb99eafc51",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Interlacing.fx": "f9a4125df94cf3cf39bad676c2ed4ee1dab82eedf4fdd69e267c851d75b54ebe",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/KeepUI.fx": "d8e419384af22cd0b44de235e88a20882b1933e5f2519fd14e01f48153065c8e",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/LevelIO.fx": "2256308378303aa67e3c3afbd6beb3f1fa812b80adc851d54a3dc32bd0db0030",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/LightPersistance.fx": "25da2a3bb0d643e106bee2b5b2658c761633e9fb1f371509684434a8ba39ffbb",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/LocalContrast.fx": "23e95ac48a2eabbcc488f81c91541fac3e77c1c19825513f6c3357354073c01b",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/LumaLines.fx": "d4f18d951bc01a3e314fdcb7d980c1ae7f3e59f1905283bf163fb27514a68fe4",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/MaskGlowAdvanced.fx": "71512c985d51a6f8fa830d238206e04a532e1a18e70ed419c8c242f3be6a6ad9",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/MotionFocus.fx": "00593e36e4d4bd33f7000f333a43da33006d611a9df4cfb84c6547b75170b83b",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/OrtonBloom.fx": "ff35450848cd2811cadd4833d1c78038acee6bb32b2cec915a1a5404e536afa7",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/PPFX_Bloom.fx": "41b3ec3a1c804221be3759ad9973a2e413597ce3946c4f7253b316dc63df6219",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/PPFX_Godrays.fx": "520f47948a5d140155de62adeaf631b39c27ba6af39d183bd87eb38c16946930",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/PPFX_SSDO.fx": "02c31e87c8ee2c37eb5e99f57d8c2c65a2fd77c38cf23d87c2c23097d79f6aa0",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/PatternShading.fx": "52db2ddbc0088517f81efd512af6eeca8ab6fd139ba3f7c495c38ddfeea4688b",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Pirate_Bloom.fx": "2e5b9ada03395e9518fc066b776bccd3d7c932ae3e3d92055748e9b0b860f264",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Pirate_Depth_DOF.fx": "f45800f0d539b039dedaa2febc1f9310be7915ae94f1ee9058d8db28807c494e",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Pirate_Depth_GI.fx": "a9b303833db3f9f5a13b89e73d66455622e4572cca3c4ab437dbfed2c02ea159",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Pirate_FXAA.fx": "c45d292dcc7d7e03b957a16524c754244a6c5d22f3cedc208f1df80526b21ec9",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Reinhard.fx": "05715d44298a0e80835bd243f23b5b9b020c23e7b4a46ebc48c1d9e2853335d6",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/RetroTV.fx": "394ba8559256e9fa5410c62dce80fae65fc269c65678b06fd7348a6d6ace4b3d",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/RetroTV.fxh": "bc826a87e76ae6968c607fe4b4c0c9d7636051b18ad2cfc6c67fd9e57cd0876e",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/SimpleBloom.fx": "e0b65e4f16552599d272d12b5ea30e4ab024ce657121c365cadedc9d1de1c41e",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/SkySave.fx": "22ff6c1d73bc647165c7a81176a88c0289dfb6e74bea373539b4f9b0d44ad81b",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/SmartDeNoise.fx": "5894d3a7e89a32dd54271d50e745deb312c5f4b01435e655bf3a7f3a05c0d3df",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/SmartNoise.fx": "b6dbe8797f2a5708cfdf234f8d22fa28d4e5b5160825a1ef70fb9cc1fce3cb10",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Spotlight.fx": "74024e922ce10c248d61c1a5f8f7bc9bc0a28e5c6dcf3e0e652b647832d4ce97",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/Spotlight.fxh": "8338efe0cf7f25a0ea99e12ed799f2e9047344a826607e09ecc6abf420422fed",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/StageDepth.fx": "1097b4d9ec2491ce95669a1cca041c2686544325aa51197fc9e87ec1a7042f8a",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/StageDepth.fxh": "00cb6082d3df5311149ecfd7e78ac1a10368c3cad50eb7be892a303cdfb5ff89",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/SurfaceBlur.fx": "694d9dd191a23f403a3393222851fcace69e5e49afd4fad9fd838ae6d504c23c",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/ThreeColorGradient.fx": "48fca890568324f828bf0a33fe2a9da594eb291da281522d244bdae010319fc2",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/VHSPro.fx": "f73f66c88bb1a566cfe47384f95181487990a68082f7f2d52ecfeeddb623db6d",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/VerticalPreviewer.fx": "4b9ad5b3f3b5d6e17c8e7bb303c0bcab61bdb7a43f807fde736e39915909ada9",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/WatchDogs.fx": "e645884f30ca33cde19d48ef1dc8af3bf3e6671cee39348f38d66283a6967625",
+      "modloader/ReFX/reshade-shaders/Shaders/GShade-Shaders/WinUaeMaskGlow.fx": "3fc89410394aa396dba08a5593cfe1e4cb3f59c020d922fd7d2442260a076b6d",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/ASCII.fx": "2a61173381663357ee2542f342b6650456c2cc77e80a762852de78d92ae719a2",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Border.fx": "4dde98aa5c55ff354c9d98d545d30724bda4108049dcd5d6cbf1b9ba27d77d3b",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/CAS.fx": "91b98e9d3335cb8f21159ef4b55aed43e2b5c56a1fadede54d348408e41b357a",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/CRT.fx": "0671a6d4369330299173ade6c9d9cb466248710b7f7a6fed60b14aeccd04187d",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Cartoon.fx": "5d90e1c72318a28255d268ff3ac3fcb64d1e9469f5ca1334a50fb7d1b1a005f4",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/ChromaticAberration.fx": "a6bfe5c0770c09be949b3548c4979dab1dd347478b7fa50108ef144c82beab72",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/ColorMatrix.fx": "5162503f77e4d3af52e068ab74778226105d065199a25302c3583890fed75a3b",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Compare.fx": "59073ee5f2309b38ae14bb4d442a79068789cc28911836fb459998c41ee2e247",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Curves.fx": "8368029d2254856505abf7dd789342024465403da49434dd776c6d1af4079a98",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/DPX.fx": "3dafebab5bfd6909dff9e4980af17c903f2c6b8cb573da2378de936ae57305ad",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/FXAA.fx": "d16f9d987d4a556b89ff4ddc11b158bc2ded5b18b72778841225b2df45875380",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/FXAA.fxh": "26435f77adef392fd751ed6a648a05d375c57ac88d00bbad19653c75ac9c36fa",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/FakeHDR.fx": "f6ca5ed2c4f0698695cca7fc0a2b917e1934b6cb34064a0bc7aa098051727cf9",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/FilmGrain.fx": "520f0c40247c457a23a8f66a761c71eb43e5ca85db5f68a92f1fbf0700f37154",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Layer.fx": "b7a39bc6bd4989f1e568880d1aace900f0f5a531322e61afdc51b248c51f10ea",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Levels.fx": "c603d3ea12d6d5710f2246bb7dd446d19e561154656f1fa8d579ca7fbbeef70e",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/LiftGammaGain.fx": "5a6b6c85d0e09ed4c507f3b5f1b3b2f4f0f1268e24bb0ec81edbd431e28566df",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/LumaSharpen.fx": "7b358ebbdaa7bc4c44ebf6e9d41afcb3f21ee3dde5c5f85bf40201d5c6044680",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Monochrome.fx": "36e0c42ce96f7ca61d44fdeedbdb2e2b859d3359b29ad1e5dc3f1772d3b2459e",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Nostalgia.fx": "7b4264e7b7bc9486f2555b11a159e3cd8f5c480c2a5d7c56816f60d44517508e",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/SMAA.fx": "8fc7a50a5be19bedc75f30386dc1481547dbe292e6278d469330c2c62a3f64ab",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/SMAA.fxh": "ee18b0f376585338cdb477a0900757cebac86d3c476ef99955348b55818c8310",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Sepia.fx": "4a4c7b4a3cc6cdf717aa96f0d3586b98c143a5584a29fd3a9d57aecd895b0bc6",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Splitscreen.fx": "5faeaa709bb333815d1927c4ab9b8bca9947177bf8127c517720bcf6483c5e0a",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Technicolor.fx": "51169a82dde7929a500791417cedb96d7f1131c0d8d33289d30b5249796ac1d2",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Technicolor2.fx": "eb54498ae1699144fead73284d047d8428eab77d515ea5ce136cb84c2b3098c3",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Template.fx": "78e7fe11fbe1b964dbbd8263689d37948295bbeaeb5f8e8fe6822083443ce3fc",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Tonemap.fx": "bbe2e7eb8d6f9fb4316bad8c85b5bfd1d98f0903d2cd962fd5d4c0ebbde3c5f3",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Vibrance.fx": "b9189a28ca4a645a0e188f8396c81889d217e3c706e8900dfe6594d43e7c33eb",
+      "modloader/ReFX/reshade-shaders/Shaders/SweetFX/Vignette.fx": "a7358b592830fa74a0a50a842682c99db751e35666e49c229567daf9ea59afa2",
+      "modloader/ReFX/reshade-shaders/Shaders/qUINT/qUINT_bloom.fx": "8973665f7db55018bc1c0585bc1aa569c25c916e2012be255835c200cb102d8e",
+      "modloader/ReFX/reshade-shaders/Shaders/qUINT/qUINT_common.fxh": "30cf03a1869e33e9b92f09f79ac9217c001472d014ab91ef3e87e0d41e3f55ec",
+      "modloader/ReFX/reshade-shaders/Shaders/qUINT/qUINT_deband.fx": "cd159a816bbcd78bd86d4a3a699817bd37c20df3d25495a55f789325f69f3bab",
+      "modloader/ReFX/reshade-shaders/Shaders/qUINT/qUINT_dof.fx": "460e52412b70b96bfe2adf6ad058733b2504fa450cf2a3f2db391611642dd7a1",
+      "modloader/ReFX/reshade-shaders/Shaders/qUINT/qUINT_lightroom.fx": "99a0d6ffadca4ab8af74415580a1810dc9d28031ddac942936137ea2c114c53c",
+      "modloader/ReFX/reshade-shaders/Shaders/qUINT/qUINT_mxao.fx": "fdd84443706a92753ac255d9912ceb5f8e03a4bba88ddfb06a85b5654a9590e1",
+      "modloader/ReFX/reshade-shaders/Shaders/qUINT/qUINT_sharp.fx": "71f4b879a88946bc667b2e69644dbbf518cf3eaac7600df00e89ccda6a3c21de",
+      "modloader/ReFX/reshade-shaders/Shaders/qUINT/qUINT_ssr.fx": "41accc9496acd27d5a2ab9c040f7ef8e98ea546fdf097d9aebcefc5b15a3c877",
+      "modloader/ReFX/reshade-shaders/Textures/AreaTex.png": "0044e6b420a8d98a9dc6a60bedbd43f75cd15ac6052fdedfb2f2f55d3077beed",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/ArcaneBloom_Dirt.png": "97a1ea1d13d328fbed460391fe7f5b5a7b06215be0e301d0864de6b361b4288e",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/Cursor.png": "c586cf7fdb3961781cee3f6eda8d198e6ba827f483abc112d45b94695720e13b",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/DigitMap.png": "bcdb17e04e7b02960a9bc837da356b6ae99f50383ddc5e671cf99498112a5522",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/MagicBloom_Dirt.png": "97a1ea1d13d328fbed460391fe7f5b5a7b06215be0e301d0864de6b361b4288e",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/MatCap.png": "25989f2e927de25b19419e7c2869bd0a3c877d7131fd1b3cc876ecb2f142f237",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/NeoBloom_LensDirt.png": "97a1ea1d13d328fbed460391fe7f5b5a7b06215be0e301d0864de6b361b4288e",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/NormalMap.png": "1d28e9f5eee10f4d4fad1651b7c410e41b38841e4c693658b19b7ecd4f108385",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/Overlay.png": "963975170f62e98b31d43e381ded98e22a5efd87cf6167abf71935c578c31a48",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/Pong.png": "7876a40219da2251372ef8d9df045328f365bdd108a7267f444ba7b670d810bc",
+      "modloader/ReFX/reshade-shaders/Textures/FXShaders/Sketch_Shadow.png": "bf6d2d705ed21dea45dd79c4e6aa4de13ae81514e208258286d53ab400b52d89",
+      "modloader/ReFX/reshade-shaders/Textures/GShade-Shaders/LayerStage.png": "6fad66b311dbbbd5d77a7d981ff21f4871addee189cb0a5be77c58e0a15e52a4",
+      "modloader/ReFX/reshade-shaders/Textures/GShade-Shaders/TV_Border.png": "8e07565fec58d517ba79dc51969040b82681386a0509a497f314e5edf7d7216f",
+      "modloader/ReFX/reshade-shaders/Textures/GShade-Shaders/lutDay.png": "cefdefa5467928161a4579f675a816acdfe9a7c3aa1ff17ca95ce187313a036b",
+      "modloader/ReFX/reshade-shaders/Textures/GShade-Shaders/lutNight.png": "d7790f0092428179fc2f7d44bc1c3ffa2c46f2c62c8a40067f41b1fa45e8f7df",
+      "modloader/ReFX/reshade-shaders/Textures/GShade-Shaders/pixelmask_960x480.png": "8a824c56bc3bbc15dade3970406c76746292bae9de70d0f675723cff18643f4c",
+      "modloader/ReFX/reshade-shaders/Textures/Layer.png": "c9dc422c85df2c9c1ed04dbfc0421f0b4a41bf736adf50d009d172e49b3c05fc",
+      "modloader/ReFX/reshade-shaders/Textures/SearchTex.png": "55a97853ab64174245701accf315ab63d41776c9cb2aa14c675e653684fd96f3"
+    }
+  },
+  {
+    "id": "r3",
+    "title": "Клиент SA-MP R3-1",
+    "description": "Меняет клиент R1 вместе с SAMPFUNCS.",
+    "activation": [],
+    "warnings": [
+      "Лаунчер заменит samp.dll и SAMPFUNCS.asi вместе и отключит Screenshot.asi, resetRemove.asi и загрузочный экран. Размер радара изменится. Моды для R1 могут вызвать сбой."
+    ],
+    "dependencies": [
+      "ASI Loader",
+      "DirectX 9 x86"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [
+      "Screenshot.asi",
+      "CustomLoadScreen.asi",
+      "resetRemove.asi"
+    ],
+    "identicalBase": [],
+    "size": 1209908,
+    "sha256": "b59457d714c89f7c1c6a8a49ff9cb8c30fb3b7357423bcf73002ef0d0b96134c",
+    "files": {
+      "SAMPFUNCS.asi": "fcc6bcb4cb114a146da6be71fc239bda688da5dbcf3fd4e925768a705a8411ba",
+      "samp.dll": "9c9b2cc31a4ced6967420b1880c096b5c4e7630e227aa379be4019c21b6fddc1"
+    }
+  },
+  {
+    "id": "shadow",
+    "title": "Высокие тени",
+    "description": "Убирает принудительные ограничения теней MixSets для shadows.asi.",
+    "activation": [],
+    "warnings": [
+      "Профиль снимает ограничения MixSets. Самого shadows.asi в комплекте нет. Три параметра изначально неактивны. Возможны ошибки и снижение FPS."
+    ],
+    "dependencies": [
+      "MixSets.asi"
+    ],
+    "ini": [
+      {
+        "file": "MixSets.ini",
+        "section": "Graphics",
+        "key": "NoStencilShadows",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": null
+      },
+      {
+        "file": "MixSets.ini",
+        "section": "Graphics",
+        "key": "NoLowPoleShadows",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": null
+      },
+      {
+        "file": "MixSets.ini",
+        "section": "Graphics",
+        "key": "UseHighPedShadows",
+        "type": "int",
+        "range": [
+          -1,
+          0,
+          1
+        ],
+        "default": null
+      }
+    ],
+    "conflicts": [
+      "fps",
+      "proper"
+    ],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 12693,
+    "sha256": "78c9560411595642d0d1ab36f9437610717fc638d0eb5be84af011f2c2ccf145",
+    "files": {
+      "MixSets.ini": "4677aad5be6685b28894ef0a052bc59acb6296c7c149bebf31be17ab455c9735"
+    }
+  },
+  {
+    "id": "vulkan",
+    "title": "Рендеринг через Vulkan",
+    "description": "Заменяет библиотеки Direct3D на обёртки Vulkan.",
+    "activation": [],
+    "warnings": [
+      "Игра может перестать запускаться. Нужны GTX 1650 / RX 460 или новее и актуальные драйверы. Скрипт на 4 000 МиБ превышает предел 2 048 МиБ и исключён. Лимит памяти не меняется."
+    ],
+    "dependencies": [
+      "Vulkan"
+    ],
+    "ini": [],
+    "conflicts": [
+      "reshade"
+    ],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 9319623,
+    "sha256": "6eacd410f5e760d1b027b634589b0bc09d23330e8848140f9d75f81c870b44f5",
+    "files": {
+      "d3d10core.dll": "e3ff4ebf411a074a314d20aca619d9833e95f92639405cb8a529e655916be246",
+      "d3d11.dll": "313f3482b850c1a39987a42f6da9e398919a15aecd0c506ca889099e5baaefff",
+      "d3d8.dll": "7720ba81c1153963e0927457e9e691fed0e7ded72ff3cec75982436cd8095d07",
+      "d3d9.dll": "44a2e749694128710cce3a545c954bd9d986dd6a8ea61bb08d931c2ef0190488",
+      "dxgi.dll": "a97c07a7bdd2c580461de99bac5c7b8297fe3ac348587d84315bb6f4090ee092"
+    }
+  },
+  {
+    "id": "aim",
+    "title": "Удержание прицела",
+    "description": "Включает автоматическое удержание прицела.",
+    "activation": [
+      "Delete",
+      "ПКМ"
+    ],
+    "warnings": [
+      "Уточните, разрешён ли мод правилами сервера."
+    ],
+    "dependencies": [
+      "MoonLoader",
+      "SA-MP"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 404,
+    "sha256": "9378b663240bc7aa723a3500501080d27ba37ad6cfde90e71b4076214fc33904",
+    "files": {
+      "moonloader/pricel.lua": "91c07f627ae04e315bf8afbe55a38cba8bf27bf3c61d18651d24833822b0a53e"
+    }
+  },
+  {
+    "id": "binder",
+    "title": "Биндер команд",
+    "description": "Назначает действия и сообщения на клавиши.",
+    "activation": [
+      "/advbind",
+      "/advstatus"
+    ],
+    "warnings": [
+      "Сохраните свои привязки клавиш. Встроенная проверка обновлений биндера недоступна."
+    ],
+    "dependencies": [
+      "MoonLoader",
+      "SAMPFUNCS",
+      "ImGui",
+      "encoding",
+      "vkeys",
+      "samp.events",
+      "inicfg",
+      "bit",
+      "ffi"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 13477,
+    "sha256": "7d0b5505f99971fc27d5de2d1a416db349a333ec6d794df6495a080d2d9021b1",
+    "files": {
+      "moonloader/Advanced Binder/Keywords/standart.lua": "c1de9d1a1981ca1d11fbb18775223c3b7b2fc09459d432ce3ef337d54a97b7ca",
+      "moonloader/AdvancedBinder.lua": "40457a7ea864e25bff3db87a42e055242cf5857ca80e2117c3cbb06436feab4c"
+    }
+  },
+  {
+    "id": "zoom",
+    "title": "Масштаб радара",
+    "description": "Включает увеличение радара по клавише.",
+    "activation": [
+      "Z"
+    ],
+    "warnings": [
+      "В инструкции указана T, в настройках по умолчанию — Z."
+    ],
+    "dependencies": [
+      "CLEO",
+      "IniFiles.cleo"
+    ],
+    "ini": [
+      {
+        "file": "cleo/RadarZoom.ini",
+        "section": "Settings",
+        "key": "Key",
+        "type": "vk",
+        "range": [
+          1,
+          254
+        ],
+        "default": 90
+      }
+    ],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 7790,
+    "sha256": "e2dca496d30e35829cca733f120fac4b856b379a5499164f1d7be3fc48524299",
+    "files": {
+      "cleo/RadarZoom.cs": "754a259f72e2c499b6e5b2ff372422cc3e333afd55bfdaaadf7a8c7377108ddf",
+      "cleo/RadarZoom.ini": "6caa10179a6bfe903f989dae25cb20e8bac068129b178a7948b91c7df451b6a5"
+    }
+  },
+  {
+    "id": "camera",
+    "title": "Свободная камера",
+    "description": "Управляет положением камеры и углом обзора.",
+    "activation": [
+      "Alt+C",
+      "N",
+      "I/K/J/L",
+      "U/O",
+      "Y/P",
+      "R"
+    ],
+    "warnings": [
+      "Сохраните camhunt.json. Клавиши C и R могут также включить сирену и перезарядку."
+    ],
+    "dependencies": [
+      "MoonLoader",
+      "mimgui",
+      "fAwesome6",
+      "hooks",
+      "SAMemory",
+      "vkeys",
+      "rkeys",
+      "ffi"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 8891,
+    "sha256": "91522dccdd0cb73059cd093f60a1e961740f5640edc7e8afb1e6c41f85036538",
+    "files": {
+      "moonloader/nyt_camhunt.lua": "0cdc83a598ef15d2f250a56b905b0390717edb62357df2fe113046a06bb314ff"
+    }
+  },
+  {
+    "id": "compass",
+    "title": "Компас и квадратный радар",
+    "description": "Заменяет HUD, добавляет компас и пресеты.",
+    "activation": [],
+    "warnings": [
+      "Для пресетов нужен GameTweaker, он есть в новой стандартной сборке. На R3 размер радара может отличаться."
+    ],
+    "dependencies": [
+      "CLEO",
+      "ASI Loader"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 128212,
+    "sha256": "7ecd667cf7c1f47d3f56d4fbfd861eb357e9df10274a6dfb722d425a99a03e1d",
+    "files": {
+      "cleo/compas.cs": "46b72d654fb9840c81775b3cc3a99ff67b1bce193765e685ef47474e9f0556c0",
+      "models/hud.txd": "61ed45fc91d59b21d5a7f654c8394d31f917f5679fd28015773df22402e220fc",
+      "moonloader/GameTweaker/IE-presets/160HP DEFAULT.json": "4d2c481cc82b68300186be82f83d4e8a01ef402b84cdc462061652d6684d09a4",
+      "moonloader/GameTweaker/IE-presets/Default.json": "e16ff31ca3e4ae86b5d1af2a7ebd2ff65510522ae4a8022c44a81b714db056cc",
+      "moonloader/GameTweaker/IE-presets/Mobile HUD.json": "55c537aad3514b6ca94025f2953a260cd185950876130f70d8841ba3358b96db",
+      "radarrect.asi": "222ca093dbb376da68c51ff605e4c028a0d09f3e41be9391802761843bea4c69"
+    }
+  },
+  {
+    "id": "red",
+    "title": "Красный прицел",
+    "description": "Меняет цвет прицела при наведении на игрока.",
+    "activation": [],
+    "warnings": [],
+    "dependencies": [
+      "MoonLoader",
+      "MoonAdditions",
+      "memory"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 1503,
+    "sha256": "cde5e6ab2659f66d9fddd6c58abc807d143f6cd36d77aa1e182393c3abc4c2de",
+    "files": {
+      "moonloader/crosshair.lua": "1b8bbe56b6272b9b147a1de417d8616e2b1996be988f405e2c6de77714e20ae1"
+    }
+  },
+  {
+    "id": "window",
+    "title": "Оконный режим",
+    "description": "Запускает игру в окне с настраиваемой рамкой.",
+    "activation": [],
+    "warnings": [
+      "Сначала запустите игру без мода. При сбое отключите оконный режим. CoordsManager.exe в комплекте нет."
+    ],
+    "dependencies": [
+      "ASI Loader"
+    ],
+    "ini": [
+      {
+        "file": "III.VC.SA.WindowedMode.ini",
+        "section": "MAIN",
+        "key": "ShowBorder",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 1
+      },
+      {
+        "file": "III.VC.SA.WindowedMode.ini",
+        "section": "MAIN",
+        "key": "ShowMenu",
+        "type": "bool",
+        "range": [
+          0,
+          1
+        ],
+        "default": 0
+      }
+    ],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 129313,
+    "sha256": "b08f5da147cfb9592abc578b32b3be8b9d1fd255195c2217854f3d14759df80a",
+    "files": {
+      "III.VC.SA.WindowedMode.asi": "8ebc49ea03b1b810870b1e01a2a74ac5dce965c389bb1dc7cdc096c463b60d14",
+      "III.VC.SA.WindowedMode.ini": "55fa598dbd16ee54d64a838c4030288e6698909109cb6dfe6ba321d7aaac2d79"
+    }
+  },
+  {
+    "id": "lines",
+    "title": "Перенос строк чата",
+    "description": "Разбивает длинные сообщения, включая серверные.",
+    "activation": [
+      "/linesize 40–120"
+    ],
+    "warnings": [
+      "Подходит для серверов без переноса строк. Возможен конфликт с чатом ImGui."
+    ],
+    "dependencies": [
+      "MoonLoader",
+      "SAMPFUNCS",
+      "samp.events",
+      "inicfg"
+    ],
+    "ini": [
+      {
+        "file": "moonloader/config/_linesize.ini",
+        "section": "main",
+        "key": "limit",
+        "type": "int",
+        "range": [
+          40,
+          120
+        ],
+        "default": 70
+      }
+    ],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 946,
+    "sha256": "4fa3bb46f5ff46cd8776d0bcd0bf304cbc6a95c5fe5adb26aea801cb0535fbb9",
+    "files": {
+      "moonloader/_linesize.lua": "8309649bc3b86b74a3baba7786a0a24afe487faec18647aca8e35e3b2d12d5fb"
+    }
+  },
+  {
+    "id": "vehicle",
+    "title": "Прицел боевой техники",
+    "description": "Показывает прицел при управлении боевым транспортом.",
+    "activation": [],
+    "warnings": [],
+    "dependencies": [
+      "MoonLoader",
+      "SA-MP",
+      "memory"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 926,
+    "sha256": "f829bf7575805615fbb957ad92527e4bb7ec8cd4d65b3ebe01c587b6c7479a59",
+    "files": {
+      "moonloader/VehicleCrosshair.lua": "d1e20cd99964a0f82610e8fd81e29a117621a21f575aa97061664daf9ec7e483"
+    }
+  },
+  {
+    "id": "climate",
+    "title": "Время и погода",
+    "description": "Меняет и фиксирует локальное время и погоду.",
+    "activation": [
+      "/st",
+      "/bt",
+      "/sw",
+      "/bw"
+    ],
+    "warnings": [
+      "Сначала задайте время командой /st, затем включите блокировку командой /bt."
+    ],
+    "dependencies": [
+      "MoonLoader",
+      "SAMPFUNCS",
+      "samp.events",
+      "memory",
+      "inicfg"
+    ],
+    "ini": [
+      {
+        "file": "moonloader/config/Climate.ini",
+        "section": "time",
+        "key": "lock",
+        "type": "bool",
+        "range": [
+          false,
+          true
+        ],
+        "default": false
+      },
+      {
+        "file": "moonloader/config/Climate.ini",
+        "section": "time",
+        "key": "value",
+        "type": "int",
+        "range": [
+          0,
+          23
+        ],
+        "default": 4
+      },
+      {
+        "file": "moonloader/config/Climate.ini",
+        "section": "weather",
+        "key": "lock",
+        "type": "bool",
+        "range": [
+          false,
+          true
+        ],
+        "default": false
+      },
+      {
+        "file": "moonloader/config/Climate.ini",
+        "section": "weather",
+        "key": "value",
+        "type": "int",
+        "range": [
+          0,
+          45
+        ],
+        "default": 1
+      }
+    ],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 1143,
+    "sha256": "6f2eba9d0a1fea22f085fd27ddcb237f03f685782640c41932a4a73e9dd98913",
+    "files": {
+      "moonloader/Climate.lua": "2ceed83831aeb0e0f6ac936acfa84b5197b5e87642a460bd9f590b8b0b9b1c9a"
+    }
+  },
+  {
+    "id": "oldsky",
+    "title": "Старый таймцикл",
+    "description": "Добавляет таблицу освещения на 24 часа.",
+    "activation": [],
+    "warnings": [
+      "Дефекты освещения на ВАЖНО.png. TimeCycle24.asi отсутствует. Не включать вместе с заменой TimeCyc в ModLoader."
+    ],
+    "dependencies": [
+      "Совместимый загрузчик timecyc_24h.dat"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 20646,
+    "sha256": "6c68e3274b37dcb3e4b31fcf2f00acd7a8edc233bfcc9d317a8fb4f7fec59a3e",
+    "files": {
+      "data/timecyc_24h.dat": "62c188be4713021adb6ebb1ffe2b6973a1f36767935ab81637c0e119460f7fd3"
+    }
+  },
+  {
+    "id": "plants",
+    "title": "Оригинальная растительность",
+    "description": "Возвращает отрисовку травы и растений.",
+    "activation": [],
+    "warnings": [
+      "Автор рекомендует включать траву при 200 FPS и выше. Проверьте совместимость с другими моделями растительности."
+    ],
+    "dependencies": [
+      "MoonLoader",
+      "memory"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 372,
+    "sha256": "4f2185aec33d413010fc3a06f5d2fd1c3ac17aa43e62d7942fcbaa682643525d",
+    "files": {
+      "moonloader/plants_fix.lua": "9d5871396eb7ccc65d4e7077fa69a6c00c99217f7c58047b82a4e00479b12ec9"
+    }
+  },
+  {
+    "id": "hit",
+    "title": "Метка попадания",
+    "description": "Рисует индикатор попадания по цели.",
+    "activation": [],
+    "warnings": [],
+    "dependencies": [
+      "MoonLoader",
+      "ffi",
+      "mimgui",
+      "samp.events",
+      "SAMemory"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 672,
+    "sha256": "e0848e09c97626558d60c4ad5e1ad1680a0f07a03c957e5d80ea4822c30bfc3d",
+    "files": {
+      "moonloader/hitmarker.lua": "8a7380ea7e1c21a74afb48f4918fbc9c0f0754c6b83e82566ea9c672018be807"
+    }
+  },
+  {
+    "id": "chat",
+    "title": "Чат ImGui",
+    "description": "Комнаты, копирование и удаление сообщений. Настройки — шестерёнка под строкой ввода.",
+    "activation": [
+      "ПКМ",
+      "Шестерёнка под чатом"
+    ],
+    "warnings": [
+      "Сам меняет раскладку и может немного снизить FPS."
+    ],
+    "dependencies": [
+      "ASI Loader",
+      "freetype.dll",
+      "SA-MP"
+    ],
+    "ini": [],
+    "conflicts": [
+      "chatpp"
+    ],
+    "disableBase": [
+      "chat_on_t.asi"
+    ],
+    "identicalBase": [],
+    "size": 972675,
+    "sha256": "af84829d5135fb1b255d94a337797b9989c07551e506997b858fa34736bd0018",
+    "files": {
+      "_chat.asi": "9a2ee28b6bd8b332c845ef7a1d5683cce0ae0229b12da3c2b6364b635490ad7d",
+      "_chat.json": "472c5bda13a3c0d1e634a6649e6a5fe32c9b9bba2208037e51ee85cf45da5c4c",
+      "freetype.dll": "7f7ee83227e7140baf1fd126f7ff2e22c57e700e87c2b2da492a10a922e9d007"
+    }
+  },
+  {
+    "id": "black",
+    "title": "Чёрный экран",
+    "description": "Переключает чёрный экран для снимков.",
+    "activation": [
+      "F3"
+    ],
+    "warnings": [],
+    "dependencies": [
+      "MoonLoader",
+      "SAMPFUNCS",
+      "SA-MP"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 530,
+    "sha256": "1ba8c09d68e53c7f21f2314b8475a08d0795d705aa801ab26ade8de40005f7ea",
+    "files": {
+      "moonloader/blackscreen.lua": "62b1937eec7a1235bc696d91a025f0d269cd57631191de7c0cb134d7c859cebc"
+    }
+  },
+  {
+    "id": "dialogs",
+    "title": "Диалоги ImGui",
+    "description": "Современные окна вместо стандартных диалогов SA:MP. Настройки — шестерёнка в левом верхнем углу при открытом диалоге.",
+    "activation": [],
+    "warnings": [],
+    "dependencies": [
+      "ASI Loader",
+      "SA-MP",
+      "VC++ 2015 x86",
+      "d3dx9_43 x86"
+    ],
+    "ini": [],
+    "conflicts": [],
+    "disableBase": [],
+    "identicalBase": [],
+    "size": 440753,
+    "sha256": "5cf26cadb45b24add10a524e4946869589cbea99b5ba6215a3defa9100cdea1d",
+    "files": {
+      "_dialogs.asi": "4499d012f2ca5266b064b2305df407c88fdbe5356da2911b11f9bf073fcad6d2"
+    }
+  },
+  {
+    "id": "chatpp",
+    "title": "Chat++",
+    "description": "Обновлённый чат поверх стандартного.",
+    "activation": [],
+    "warnings": [],
+    "dependencies": [
+      "ASI Loader",
+      "SA-MP",
+      "VC++ 2015 x86"
+    ],
+    "ini": [],
+    "conflicts": [
+      "chat"
+    ],
+    "disableBase": [
+      "chat_on_t.asi"
+    ],
+    "identicalBase": [],
+    "size": 471085,
+    "sha256": "d21f9dc62359940992311bf6e0f71cb8f16b1cb3c740671072344837c1138e91",
+    "files": {
+      "Chat++.asi": "8b9b11641b941bbe1257f93e099dc4b15012c56e585b76d1c5a24cf417686d10"
+    }
+  }
+]

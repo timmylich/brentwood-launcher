@@ -1,0 +1,7 @@
+/target/
+/work/
+/dist/
+/.handoff/
+/signing.key
+*.log
+.env
