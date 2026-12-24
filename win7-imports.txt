@@ -125,6 +125,7 @@ kernel32.dll!Module32FirstW
 kernel32.dll!Module32NextW
 kernel32.dll!MoveFileExW
 kernel32.dll!MultiByteToWideChar
+kernel32.dll!OpenFileMappingA
 kernel32.dll!OpenProcess
 kernel32.dll!PostQueuedCompletionStatus
 kernel32.dll!Process32FirstW

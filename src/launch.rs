@@ -113,6 +113,10 @@ impl Profile {
                 return Ok(());
             }
             ensure!(find_game(None, &path)?.is_none(), "GTA SA уже работает");
+            ensure!(
+                !self.folder.join("modloader.asi").exists() || !mapping_taken(c"GTA_PLUGIN_SDK"),
+                "Запущена другая GTA SA. Закройте её или перезагрузите ПК"
+            );
             progress(&format!("Запускаем {client_name}"), 0.);
             let result = self.wait_for_game(home, progress, &path, &mut cmd, client_name);
             if stopped.load(Ordering::Acquire) {
@@ -347,6 +351,7 @@ extern "system" {
         kernel: *mut u64,
         user: *mut u64,
     ) -> i32;
+    fn OpenFileMappingA(access: u32, inherit: i32, name: *const std::ffi::c_char) -> RawHandle;
     fn GlobalMemoryStatusEx(status: *mut MemoryStatus) -> i32;
 }
 #[link(name = "user32")]
@@ -361,6 +366,17 @@ extern "system" {
     fn GetWindowTextW(hwnd: isize, text: *mut u16, size: i32) -> i32;
 }
 
+/// ModLoader keeps a raw menu pointer in a mapping shared by the whole Windows session.
+/// If another GTA already owns it, a new game reads a foreign pointer and crashes at startup.
+fn mapping_taken(name: &std::ffi::CStr) -> bool {
+    let raw = unsafe { OpenFileMappingA(4, 0, name.as_ptr()) }; // FILE_MAP_READ
+    if raw.is_null() {
+        // ERROR_ACCESS_DENIED: it belongs to an elevated process.
+        return io::Error::last_os_error().raw_os_error() == Some(5);
+    }
+    drop(unsafe { OwnedHandle::from_raw_handle(raw) });
+    true
+}
 fn find_game(parent: Option<u32>, path: &Path) -> Result<Option<(u32, OwnedHandle)>> {
     unsafe {
         let raw = CreateToolhelp32Snapshot(2, 0); // TH32CS_SNAPPROCESS
@@ -514,6 +530,30 @@ impl Game {
         }
         Ok(())
     }
+}
+
+#[test]
+fn detects_mapping_of_another_game() -> Result<()> {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateFileMappingA(
+            file: isize,
+            security: isize,
+            protect: u32,
+            high: u32,
+            low: u32,
+            name: *const std::ffi::c_char,
+        ) -> RawHandle;
+    }
+    let name = std::ffi::CString::new(format!("sfrp mapping {}", std::process::id()))?;
+    assert!(!mapping_taken(&name));
+    let raw = unsafe { CreateFileMappingA(-1, 0, 4, 0, 1024, name.as_ptr()) };
+    assert!(!raw.is_null());
+    let owner = unsafe { OwnedHandle::from_raw_handle(raw) };
+    assert!(mapping_taken(&name));
+    drop(owner);
+    assert!(!mapping_taken(&name));
+    Ok(())
 }
 
 #[test]
