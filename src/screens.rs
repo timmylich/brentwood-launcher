@@ -500,6 +500,28 @@ impl Launcher {
                 TINT,
             );
         } else if !self.status.is_empty() {
+            if let Some(m) = self
+                .crashes
+                .first()
+                .filter(|r| self.failed && self.status.starts_with(&r.reason))
+                .and_then(|r| self.suggested_bonus(r))
+            {
+                let fix = Rect::from_min_size(action.min, vec2(118., action.height()));
+                text(
+                    ui,
+                    fix.center(),
+                    Align2::CENTER_CENTER,
+                    "Отключить мод",
+                    font(SEMI, 13.),
+                    TINT,
+                );
+                if press(ui, fix, "disable-bonus", 6)
+                    .on_hover_text(&m.title)
+                    .clicked()
+                {
+                    self.disable_bonus(ui, &m.id);
+                }
+            }
             let close =
                 Rect::from_center_size(action.right_center() - vec2(15., 0.), Vec2::splat(30.));
             icon(ui, &self.art.ic_close, close.center(), 16., MUTED);
@@ -800,7 +822,7 @@ impl Launcher {
             });
         }
         let play = Rect::from_min_size(nick_rect.right_top() + vec2(12., 0.), vec2(168., 48.));
-        let running = self.running.is_some();
+        let running = self.running.is_some() || (cfg!(windows) && self.launching);
         let play_ui = if running { parent } else { &*ui };
         let face = if running {
             raised(play_ui, play, "stop", [DANGER, DANGER_HOVER, DANGER_HOVER])
@@ -871,7 +893,11 @@ impl Launcher {
         if (self.busy && !running) || self.dialog.is_some() || !start {
             return;
         }
-        if running {
+        if running && self.running.is_none() {
+            self.stopped
+                .store(true, std::sync::atomic::Ordering::Release);
+            self.status = "Останавливаем запуск…".into();
+        } else if running {
             self.dialog = Some(Dialog::Stop);
         } else if !self.available {
             self.dialog = Some(Dialog::Setup);
@@ -884,8 +910,8 @@ impl Launcher {
             let stopped = self.stopped.clone();
             self.launching = true;
             self.start(ui, move |progress| {
-                p.launch(&home, progress, &stopped)?;
-                Ok((String::new(), None))
+                let message = p.launch(&home, progress, &stopped)?;
+                Ok((message, None))
             });
         }
     }

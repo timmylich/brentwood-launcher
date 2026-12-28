@@ -273,7 +273,7 @@ pub fn install(root: &Path) -> Result<()> {
     Ok(())
 }
 // The master script replaces itself in game, so its bytes may legitimately differ from ours.
-fn script_version(bytes: &[u8]) -> Option<semver::Version> {
+pub(crate) fn script_version(bytes: &[u8]) -> Option<semver::Version> {
     bytes.split(|&b| b == b'\n').find_map(|line| {
         let version = line
             .strip_prefix(b"local VERSION = \"")?

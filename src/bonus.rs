@@ -56,7 +56,7 @@ pub fn pack(id: &str) -> Result<&'static Pack> {
 
 // The game is 32-bit, so its system libraries live in SysWOW64.
 #[cfg(windows)]
-fn system32(name: &str) -> bool {
+pub(crate) fn system32(name: &str) -> bool {
     std::env::var_os("SystemRoot")
         .is_none_or(|dir| Path::new(&dir).join("SysWOW64").join(name).is_file())
 }
@@ -184,7 +184,7 @@ impl Pack {
         self.unpack(fs::read(cache)?)
     }
 
-    fn paths(&self) -> impl Iterator<Item = &String> {
+    pub(crate) fn paths(&self) -> impl Iterator<Item = &String> {
         // Some Lua scripts edit existing or lazily created configs outside the ZIP.
         self.files.keys().chain(&self.disable_base).chain(
             self.ini
@@ -501,6 +501,24 @@ impl State {
         Ok(state)
     }
 
+    pub fn managed(&self, id: &str) -> bool {
+        self.active.contains(id)
+    }
+
+    pub fn expected(&self, name: &str) -> Option<&Option<String>> {
+        Some(&self.layers.get(name)?.last()?.digest)
+    }
+
+    pub fn owner(&self, name: &str) -> Option<&str> {
+        let (_, layers) = self.layers.iter().find(|(path, _)| {
+            path.rsplit('/')
+                .next()
+                .is_some_and(|p| p.eq_ignore_ascii_case(name))
+        })?;
+        let top = layers.last()?;
+        top.digest.as_ref().map(|_| top.owner.as_str())
+    }
+
     pub fn enabled(&self, id: &str) -> bool {
         self.active.contains(id) || self.manual.contains(id)
     }
@@ -654,24 +672,74 @@ impl State {
     }
 
     fn commit(&self, root: &Path, journal: Journal, payload: &Payload) -> Result<()> {
+        self.apply(root, &journal, payload, true)?;
+        prune(root, &journal.dirs)?;
+        fs::remove_file(safe(root, LOG)?)?;
+        Ok(())
+    }
+
+    fn apply(&self, root: &Path, journal: &Journal, payload: &Payload, commit: bool) -> Result<()> {
         let log = safe(root, LOG)?;
-        atomic(&log, &serde_json::to_vec(&journal)?)?;
+        atomic(&log, &serde_json::to_vec(journal)?)?;
         let write = || -> Result<()> {
-            for (name, change) in journal.changes {
+            for (name, change) in &journal.changes {
                 ensure!(
-                    read(&safe(root, &name)?)?.as_deref().map(hash) == change.before,
+                    read(&safe(root, name)?)?.as_deref().map(hash) == change.before,
                     "Файл {name} изменился"
                 );
-                restore(root, &name, &change.after, payload.get(&name))?;
+                restore(root, name, &change.after, payload.get(name))?;
             }
-            atomic(&safe(root, STATE)?, &serde_json::to_vec(self)?)
+            if commit {
+                atomic(&safe(root, STATE)?, &serde_json::to_vec(self)?)?;
+            }
+            Ok(())
         };
         if let Err(e) = write() {
             rollback(root).context("Повторите восстановление при следующем запуске")?;
             return Err(e);
         }
-        prune(root, &journal.dirs)?;
-        fs::remove_file(log)?;
+        Ok(())
+    }
+}
+
+// Leave the normal rollback journal uncommitted until a stable window appears.
+// Holding the edit lock prevents a concurrent scan from undoing the trial.
+#[cfg(windows)]
+pub struct WindowTrial {
+    _guard: File,
+    state: State,
+}
+
+#[cfg(windows)]
+impl WindowTrial {
+    pub fn state(&self) -> &State {
+        &self.state
+    }
+    pub fn begin(root: &Path) -> Result<Option<Self>> {
+        let mut state = State::scan(root)?;
+        if !state.managed("window") {
+            return Ok(None);
+        }
+        let guard = lock(root)?;
+        closed(root)?;
+        state = State::scan(root)?;
+        let payload = Payload::new();
+        let journal = state.plan(root, &["window".into()], None, &payload)?;
+        state.apply(root, &journal, &payload, false)?;
+        Ok(Some(Self {
+            _guard: guard,
+            state,
+        }))
+    }
+
+    pub fn finish(self, root: &Path, success: bool) -> Result<()> {
+        if success {
+            atomic(&safe(root, STATE)?, &serde_json::to_vec(&self.state)?)?;
+            fs::remove_file(safe(root, LOG)?)?;
+        } else {
+            closed(root)?;
+            rollback(root)?;
+        }
         Ok(())
     }
 }
@@ -822,6 +890,39 @@ mod tests {
             &payload,
         )?;
         s.commit(root, j, &payload)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn window_trial_restores_edited_files_even_after_interruption() -> Result<()> {
+        let root = fixture("window")?;
+        let mut spec = pack("window")?.clone();
+        let mut payload = Payload::new();
+        for (name, digest) in &mut spec.files {
+            *digest = hash(b"pack");
+            payload.insert(name.clone(), b"pack".to_vec());
+        }
+        let mut state = State::default();
+        let journal = state.plan(&root, &[], Some(&spec), &payload)?;
+        state.commit(&root, journal, &payload)?;
+        let ini = root.join("III.VC.SA.WindowedMode.ini");
+        fs::write(&ini, b"custom")?;
+        for interrupted in [false, true] {
+            let trial = WindowTrial::begin(&root)?.unwrap();
+            assert!(!ini.exists());
+            if interrupted {
+                drop(trial);
+                recover(&root)?;
+            } else {
+                trial.finish(&root, false)?;
+            }
+            assert_eq!(fs::read(&ini)?, b"custom");
+            assert!(State::scan(&root)?.managed("window"));
+        }
+        WindowTrial::begin(&root)?.unwrap().finish(&root, true)?;
+        assert!(!State::scan(&root)?.managed("window") && !ini.exists());
+        fs::remove_dir_all(root)?;
+        Ok(())
     }
 
     #[test]

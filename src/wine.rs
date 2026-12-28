@@ -73,10 +73,12 @@ impl Profile {
         home: &Path,
         progress: &download::Progress,
         stopped: &AtomicBool,
-    ) -> Result<()> {
+    ) -> Result<String> {
         let nick = self.player_name()?;
         let (host, port) = game::server_parts(&self.server)?;
-        self.verify(progress)?;
+        self.verify(progress).map_err(|e| {
+            anyhow::anyhow!("{e:#}. Проверьте папку игры и восстановите исходные файлы")
+        })?;
         let folder = self.folder.canonicalize()?;
         let mut command = self.command(home)?;
         let ip = crate::hosts::ip(host, port)?;
@@ -126,7 +128,7 @@ impl Profile {
                 thread::spawn(move || {
                     let _ = child.wait();
                 });
-                return Ok(());
+                return Ok(String::new());
             }
             if exited.is_none() {
                 if let Some(status) = child.try_wait()? {
@@ -225,6 +227,7 @@ impl Game {
     pub fn exit(&self, memory: Option<u64>) -> crate::crashes::Exit {
         crate::crashes::Exit {
             code: None,
+            window: None,
             started: self.started,
             memory,
         }

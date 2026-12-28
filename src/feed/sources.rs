@@ -127,7 +127,6 @@ fn channel(html: &str, brentwood: bool) -> Vec<Post> {
     if brentwood && posts.len() < 3 {
         posts.clear();
     }
-    posts.truncate(10);
     posts
 }
 
@@ -164,7 +163,6 @@ fn site(html: &str) -> Vec<Post> {
                 texture: Default::default(),
             })
         })
-        .take(10)
         .collect()
 }
 
@@ -198,7 +196,9 @@ fn fetch_posts(url: &str, parse: fn(&str) -> Vec<Post>) -> Result<Vec<Post>> {
         .take(4_000_001)
         .read_to_string(&mut html)?;
     ensure!(html.len() <= 4_000_000, "HTML exceeds 4 MB");
-    let posts = parse(&html);
+    let mut posts = parse(&html);
+    posts.retain(Post::has_cover);
+    posts.truncate(10);
     ensure!(!posts.is_empty(), "no readable official posts in HTML");
     Ok(posts)
 }
@@ -225,7 +225,8 @@ fn save(home: &Path, posts: &[Post]) -> Result<()> {
 impl Feed {
     pub fn cached(home: &Path) -> Option<Self> {
         let file = fs::File::open(home.join(CACHE)).ok()?;
-        let posts: Vec<Post> = serde_json::from_reader(file.take(2_000_000)).ok()?;
+        let mut posts: Vec<Post> = serde_json::from_reader(file.take(2_000_000)).ok()?;
+        posts.retain(Post::has_cover);
         (!posts.is_empty() && posts.len() <= 10).then_some(Self {
             posts,
             stale: true,
@@ -285,6 +286,7 @@ mod tests {
         );
         assert_eq!(posts[1].text, "Сбор!\nA & B A");
         assert!(posts[1].cover.is_none());
+        assert_eq!(posts.iter().filter(|p| p.has_cover()).count(), 1);
         assert!(posts[0].published_at > posts[1].published_at);
         assert!(telegram("<html>blocked</html>").is_empty());
     }
@@ -328,10 +330,16 @@ mod tests {
     fn failed_refresh_preserves_cached_news() -> Result<()> {
         let home = std::env::temp_dir().join(format!("sfrp-news-{}", std::process::id()));
         fs::create_dir(&home)?;
-        let posts = site(r#"<a href="https://t.me/sfrp_official/42"><h3>Новости</h3></a>"#);
+        let posts = site(
+            r#"<a href="https://t.me/sfrp_official/42"><img src="https://sf-rp.com/storage/info-cards/test.jpg"><h3>Новости</h3></a><a href="https://t.me/sfrp_official/43"><h3>Нет фото</h3></a>"#,
+        );
         save(&home, &posts)?;
         let mut cached = Feed::cached(&home).unwrap();
         assert!(cached.stale);
+        assert_eq!(cached.posts.len(), 1);
+        let slot = std::sync::OnceLock::from(None);
+        cached.posts[0].texture.set(std::sync::Arc::new(slot)).ok();
+        assert!(cached.pictured().0.is_empty());
         let mut failed = Feed::default();
         failed.keep_saved(&mut cached);
         assert!(failed.stale);

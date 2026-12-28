@@ -1,4 +1,5 @@
 use crate::{
+    crashes::{self, settings, Fix},
     download,
     game::{self, Profile},
 };
@@ -34,7 +35,7 @@ impl Profile {
         home: &Path,
         progress: &download::Progress,
         stopped: &AtomicBool,
-    ) -> Result<()> {
+    ) -> Result<String> {
         log(home, format_args!("Play · {}", self.folder.display()));
         self.run_game(home, progress, stopped).map_err(|e| {
             log(home, format_args!("Ошибка: {e:#}"));
@@ -47,11 +48,33 @@ impl Profile {
         home: &Path,
         progress: &download::Progress,
         stopped: &AtomicBool,
-    ) -> Result<()> {
+    ) -> Result<String> {
         let start = Instant::now();
         let nick = self.player_name()?;
         let (host, port) = game::server_parts(&self.server)?;
-        self.verify(progress)?;
+        let guard = fs::File::options()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(home.join("play.lock"))?;
+        guard.try_lock().context("Другой лаунчер запускает игру")?;
+        let idle = || -> Result<()> {
+            ensure!(
+                !other_game()?,
+                "Запущена другая GTA SA. Закройте её и повторите запуск"
+            );
+            Ok(())
+        };
+        idle()?;
+        let settings = settings::path();
+        if let Some(file) = &settings {
+            settings::recover(file)
+                .context("Не удалось вернуть gta_sa.set из gta_sa.set.sfrp-pending")?;
+        }
+        crate::bonus::recover(&self.folder)?;
+        self.verify(progress).map_err(|e| {
+            anyhow::anyhow!("{e:#}. Проверьте папку игры и восстановите исходные файлы")
+        })?;
         log(
             home,
             format_args!("Проверка файлов · {} мс", start.elapsed().as_millis()),
@@ -108,36 +131,121 @@ impl Profile {
                 prepare.elapsed().as_millis()
             ),
         );
-        for attempt in 0..2 {
-            if stopped.load(Ordering::Acquire) {
-                return Ok(());
-            }
-            ensure!(find_game(None, &path)?.is_none(), "GTA SA уже работает");
-            ensure!(
-                !self.folder.join("modloader.asi").exists() || !mapping_taken(c"GTA_PLUGIN_SDK"),
-                "Запущена другая GTA SA. Закройте её или перезагрузите ПК"
-            );
-            progress(&format!("Запускаем {client_name}"), 0.);
-            let result = self.wait_for_game(home, progress, &path, &mut cmd, client_name);
-            if stopped.load(Ordering::Acquire) {
-                return Ok(());
-            }
-            match result {
-                Err(e) if attempt == 0 && e.is::<EarlyExit>() => {
-                    log(home, format_args!("{e} · повторный запуск"));
-                    progress("Игра закрылась при запуске. Повторяем…", 0.);
-                    thread::sleep(Duration::from_millis(250));
+        let mut tried = String::new();
+        let mut again = false;
+        let mut reset = false;
+        let mut window = false;
+        let mut step = None;
+        let mut previous_report: Option<PathBuf> = None;
+        loop {
+            let result = (|| {
+                if stopped.load(Ordering::Acquire) {
+                    return Ok(());
                 }
-                result => {
-                    log(
-                        home,
-                        format_args!("От нажатия «Играть» · {} мс", start.elapsed().as_millis()),
+                idle()?;
+                if stopped.load(Ordering::Acquire) {
+                    return Ok(());
+                }
+                progress(&format!("Запускаем {client_name}"), 0.);
+                self.wait_for_game(home, progress, &path, &mut cmd, client_name)
+            })();
+            let cancelled = stopped.load(Ordering::Acquire);
+            let early = result
+                .as_ref()
+                .err()
+                .and_then(|e| e.downcast_ref::<EarlyExit>());
+            // Some starts fail once at random. Change nothing until a plain retry fails too.
+            if !again && !cancelled && early.is_some_and(|e| e.1) {
+                again = true;
+                tried = "повторный запуск".into();
+                log(home, "Игра закрылась при запуске · повторный запуск");
+                progress("Игра закрылась при запуске. Повторяем…", 0.);
+                thread::sleep(Duration::from_millis(250));
+                continue;
+            }
+            let diagnosis = early.filter(|_| !cancelled).map(|e| {
+                progress("Проверяем причину сбоя", 0.);
+                let state = match &step {
+                    Some(Trial::Window(w)) => Some(w.state()),
+                    _ => None,
+                };
+                crashes::save(home, self, &e.0, &tried, state)
+            });
+            let success = result.is_ok() && !cancelled;
+            let mut message = String::new();
+            match step.take() {
+                Some(Trial::Settings(file)) if success => {
+                    let backup = settings::keep(&file)?;
+                    message = format!(
+                        "Настройки GTA сброшены. Для возврата закройте игру, отложите новый gta_sa.set и переименуйте {} в gta_sa.set",
+                        backup.display()
                     );
-                    return result;
+                }
+                Some(Trial::Settings(file)) => {
+                    idle()?;
+                    settings::recover(&file)?;
+                }
+                Some(Trial::Window(w)) => {
+                    w.finish(&self.folder, success)?;
+                    if success {
+                        message =
+                            "Оконный режим выключен. Вернуть его можно в Настройки → Бонусы".into();
+                    }
+                }
+                None => {}
+            }
+            if stopped.load(Ordering::Acquire) {
+                return Ok(String::new());
+            }
+            let Some(diagnosis) = diagnosis else {
+                log(
+                    home,
+                    format_args!("От нажатия «Играть» · {} мс", start.elapsed().as_millis()),
+                );
+                result?;
+                if let Some(report) = previous_report {
+                    let _ = crashes::record_success(&report, &tried, &self.password);
+                }
+                return Ok(message);
+            };
+            let Some(saved) = diagnosis? else {
+                return result.map(|_| message);
+            };
+            previous_report = saved.path;
+            let d = saved.diagnosis;
+            if d.fix != Some(Fix::Graphics) || early.is_none_or(|e| !e.1) {
+                bail!("{}", d.message());
+            }
+            idle()?;
+            if stopped.load(Ordering::Acquire) {
+                return Ok(String::new());
+            }
+            if !reset {
+                reset = true;
+                if let Some(file) = &settings {
+                    if settings::begin(file).context("Не удалось сохранить gta_sa.set")?
+                    {
+                        step = Some(Trial::Settings(file.clone()));
+                        tried.push_str(", без gta_sa.set");
+                        progress("Пробуем без настроек GTA", 0.);
+                        continue;
+                    }
                 }
             }
+            if !window {
+                window = true;
+                if let Some(trial) = crate::bonus::WindowTrial::begin(&self.folder)? {
+                    step = Some(Trial::Window(trial));
+                    if tried.ends_with(".set") {
+                        tried.push_str(" (возвращён)");
+                    }
+                    tried.push_str(", без оконного режима");
+                    progress("Пробуем без оконного режима", 0.);
+                    continue;
+                }
+            }
+            bail!("{}", d.message());
         }
-        unreachable!()
     }
     fn wait_for_game(
         &self,
@@ -150,6 +258,7 @@ impl Profile {
         let cli_log = home.join("omp-launcher.log");
         let modified = || fs::metadata(&cli_log).and_then(|m| m.modified()).ok();
         let previous = modified();
+        let previous_logs = crashes::before_launch(&self.folder);
         let mut client = cmd
             .spawn()
             .with_context(|| format!("Не удалось запустить {client_name}"))?;
@@ -175,7 +284,8 @@ impl Profile {
                             start.elapsed().as_millis()
                         ),
                     );
-                    if !status.success() {
+                    if !status.success() && game.as_ref().is_none_or(|(_, handle)| !exited(handle))
+                    {
                         ensure!(client_name == "open.mp", "{client_name} · {status}");
                         // v1.7 writes a fresh log beside the executable. Never echo command lines.
                         let detail = fs::read_to_string(&cli_log)
@@ -225,21 +335,29 @@ impl Profile {
                     }
                     Ok(_) => visible_since = None,
                     Err(e) => {
-                        log(home, format_args!("gta_sa.exe PID {pid} · {e}"));
                         if exited(handle) {
-                            let exit = crate::crashes::Exit {
+                            // The helper can return just after the game. Do not start another
+                            // helper while the previous one is still active.
+                            if success.is_none() && start.elapsed() < Duration::from_secs(5) {
+                                thread::sleep(Duration::from_millis(50));
+                                continue;
+                            }
+                            log(home, format_args!("gta_sa.exe PID {pid} · {e}"));
+                            let exit = crashes::Exit {
+                                previous: previous_logs,
+                                pid: *pid,
+                                window: Some(appeared),
                                 code: exit_code(handle),
                                 started: started(handle),
                                 memory: free_memory(),
                             };
-                            let _ = crate::crashes::save(home, self, &exit);
+                            return Err(EarlyExit(exit, success.is_some() && !appeared).into());
                         }
-                        if !appeared
-                            && success.is_some()
-                            && exited(handle)
-                            && start.elapsed() < Duration::from_secs(10)
-                        {
-                            return Err(EarlyExit(e).into());
+                        // Keep monitoring a startup error dialog until the player closes it.
+                        if start.elapsed() < Duration::from_secs(120) {
+                            progress(&e.to_string(), 0.);
+                            thread::sleep(Duration::from_millis(200));
+                            continue;
                         }
                         return Err(e);
                     }
@@ -271,11 +389,16 @@ impl Profile {
     }
 }
 
+enum Trial {
+    Settings(PathBuf),
+    Window(crate::bonus::WindowTrial),
+}
+
 #[derive(Debug)]
-struct EarlyExit(anyhow::Error);
+struct EarlyExit(crashes::Exit, bool);
 impl std::fmt::Display for EarlyExit {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
+        write!(f, "Игра закрылась при запуске")
     }
 }
 impl std::error::Error for EarlyExit {}
@@ -307,11 +430,17 @@ struct MemoryStatus {
 }
 /// Memory that can still be allocated, including the page file.
 pub fn free_memory() -> Option<u64> {
+    Some(memory()?.page_file[1])
+}
+pub fn physical_memory() -> Option<[u64; 2]> {
+    Some(memory()?.physical)
+}
+fn memory() -> Option<MemoryStatus> {
     let mut status = MemoryStatus {
         length: std::mem::size_of::<MemoryStatus>() as u32,
         ..Default::default()
     };
-    (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some(status.page_file[1])
+    (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some(status)
 }
 fn started(handle: &OwnedHandle) -> std::time::SystemTime {
     let mut times = [0u64; 4];
@@ -377,7 +506,15 @@ fn mapping_taken(name: &std::ffi::CStr) -> bool {
     drop(unsafe { OwnedHandle::from_raw_handle(raw) });
     true
 }
+pub fn other_game() -> Result<bool> {
+    Ok(mapping_taken(c"GTA_PLUGIN_SDK") || locate(None, None)?.is_some())
+}
+
 fn find_game(parent: Option<u32>, path: &Path) -> Result<Option<(u32, OwnedHandle)>> {
+    locate(parent, Some(path))
+}
+
+fn locate(parent: Option<u32>, path: Option<&Path>) -> Result<Option<(u32, OwnedHandle)>> {
     unsafe {
         let raw = CreateToolhelp32Snapshot(2, 0); // TH32CS_SNAPPROCESS
         if raw as isize == -1 {
@@ -395,6 +532,11 @@ fn find_game(parent: Option<u32>, path: &Path) -> Result<Option<(u32, OwnedHandl
                 // SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION
                 let raw = OpenProcess(0x101000, 0, entry.pid);
                 if raw.is_null() {
+                    if path.is_none()
+                        && io::Error::last_os_error().kind() == io::ErrorKind::PermissionDenied
+                    {
+                        bail!("Не удалось проверить другую GTA SA. Закройте её и повторите запуск");
+                    }
                     if parent.is_some() {
                         return Err(io::Error::last_os_error())
                             .context("Не удалось проверить gta_sa.exe");
@@ -403,6 +545,13 @@ fn find_game(parent: Option<u32>, path: &Path) -> Result<Option<(u32, OwnedHandl
                     continue;
                 }
                 let handle = OwnedHandle::from_raw_handle(raw);
+                let Some(path) = path else {
+                    if !exited(&handle) {
+                        return Ok(Some((entry.pid, handle)));
+                    }
+                    more = Process32NextW(snap.as_raw_handle(), &mut entry);
+                    continue;
+                };
                 let mut buf = vec![0u16; 32768];
                 let mut len = buf.len() as u32;
                 if QueryFullProcessImageNameW(raw, 0, buf.as_mut_ptr(), &mut len) == 0 {
@@ -498,6 +647,9 @@ impl Game {
     }
     pub fn exit(&self, memory: Option<u64>) -> crate::crashes::Exit {
         crate::crashes::Exit {
+            previous: Vec::new(),
+            pid: self.pid,
+            window: Some(true),
             code: exit_code(&self.handle),
             started: started(&self.handle),
             memory,

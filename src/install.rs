@@ -14,7 +14,7 @@ use std::{
 pub const REQUIRED: u64 = 3_435_973_837;
 
 #[cfg(windows)]
-fn free_space(dir: &Path) -> Result<u64> {
+pub(crate) fn free_space(dir: &Path) -> Result<u64> {
     use std::os::windows::ffi::OsStrExt;
     #[link(name = "kernel32")]
     extern "system" {
@@ -40,7 +40,7 @@ fn free_space(dir: &Path) -> Result<u64> {
 }
 
 #[cfg(target_os = "linux")]
-fn free_space(dir: &Path) -> Result<u64> {
+pub(crate) fn free_space(dir: &Path) -> Result<u64> {
     let output = std::process::Command::new("df")
         .env("LC_ALL", "C")
         .args(["--output=avail", "-B1", "--"])

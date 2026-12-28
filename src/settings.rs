@@ -1068,11 +1068,33 @@ impl Launcher {
         });
     }
 
+    pub fn suggested_bonus(
+        &self,
+        report: &crate::crashes::Report,
+    ) -> Option<&'static crate::bonus::Pack> {
+        let id = report.disable.as_deref()?;
+        if self.busy
+            || self.running.is_some()
+            || report.folder != crate::crashes::folder_label(&self.profile.folder)
+        {
+            return None;
+        }
+        let state = self.files.bonus.as_ref()?.as_ref().ok()?;
+        state
+            .managed(id)
+            .then(|| crate::bonus::pack(id).ok())
+            .flatten()
+    }
+
+    pub fn disable_bonus(&mut self, ui: &Ui, id: &str) {
+        self.switch_bonus(ui, Switch::choice(&crate::bonus::State::default(), id, ""));
+    }
+
     fn crash_list(&mut self, ui: &mut Ui) {
         note(
             ui,
             &self.art,
-            "Если игра закроется с ошибкой, лаунчер сохранит отчёт: причину, память и журналы модов. Его можно скопировать и отправить в поддержку. Хранятся последние 20.",
+            "Откройте отчёт, чтобы увидеть причину сбоя и советы. Последние 20 отчётов хранятся только на этом компьютере.",
         );
         if self.crashes.is_empty() {
             ui.add_space(24.);
@@ -1089,6 +1111,7 @@ impl Launcher {
             return;
         }
         let mut open = None;
+        let mut disable = None;
         group(ui, |ui| {
             for (i, report) in self.crashes.iter().enumerate() {
                 if i > 0 {
@@ -1100,15 +1123,33 @@ impl Launcher {
                         &self.art,
                         &self.art.launcher_info,
                         &report.reason,
-                        &report.time,
+                        &report.detail,
                     )
                     .clicked()
                     {
                         open = Some(report.path.clone());
                     }
+                    if let Some(m) = self.suggested_bonus(report) {
+                        let r = space(ui, 36.);
+                        let r = r.shrink2(vec2(18., 0.));
+                        text(
+                            ui,
+                            r.left_center(),
+                            Align2::LEFT_CENTER,
+                            &format!("Отключить «{}»", m.title),
+                            font(SEMI, 13.),
+                            TINT,
+                        );
+                        if press(ui, r, "disable-bonus", 6).clicked() {
+                            disable = Some(&m.id);
+                        }
+                    }
                 });
             }
         });
+        if let Some(id) = disable {
+            self.disable_bonus(ui, id);
+        }
         if let Some(path) = open {
             match crate::crashes::read(&path) {
                 Ok(text) => {

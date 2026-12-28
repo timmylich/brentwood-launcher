@@ -119,6 +119,22 @@ fn fetch_events() -> anyhow::Result<Vec<Event>> {
     })
 }
 impl Feed {
+    fn pictured(&self) -> (Vec<&Post>, bool) {
+        let mut loading = false;
+        let posts = self
+            .posts
+            .iter()
+            .filter(|p| match p.texture.get().and_then(|t| t.get()) {
+                Some(result) => result.is_some(),
+                None => {
+                    loading = true;
+                    false
+                }
+            })
+            .collect();
+        (posts, loading)
+    }
+
     fn reuse_covers(&mut self, previous: &Self) {
         for post in &mut self.posts {
             if let Some(old) = previous
@@ -183,6 +199,9 @@ impl Feed {
             }
         });
         for post in &mut self.posts {
+            if let Some(url) = post.cover.clone() {
+                request(&post.texture, ctx, move |ctx| cover_texture(ctx, &url));
+            }
             let title = post.parts().0;
             if !title.chars().any(char::is_lowercase) {
                 // Keep Latin names and short abbreviations such as ПК intact.
@@ -357,7 +376,12 @@ impl Post {
             date.format("%H:%M")
         )
     }
-    fn paint_cover(&self, ui: &Ui, art: &Art, rect: Rect, url: Option<&str>) {
+    fn has_cover(&self) -> bool {
+        self.cover
+            .as_deref()
+            .is_some_and(|url| hosts::telegram_image(url) || hosts::site_image(url).is_some())
+    }
+    fn paint_cover(&self, ui: &Ui, rect: Rect) {
         if let Some(Some(image)) = self.texture.get().and_then(|slot| slot.get()) {
             let size = image.size_vec2();
             let uv = rect.size() / size;
@@ -371,13 +395,6 @@ impl Post {
                     se: 0,
                 })
                 .paint_at(ui, rect);
-        } else {
-            fill(ui, rect, 12, FIELD, LINE);
-            icon(ui, &art.launcher_telegram, rect.center(), 32., MUTED);
-            if let Some(url) = url.filter(|_| self.texture.get().is_none()) {
-                let url = url.to_owned();
-                request(&self.texture, ui.ctx(), move |ctx| cover_texture(ctx, &url));
-            }
         }
     }
 
@@ -394,7 +411,7 @@ impl Post {
         );
         ui.painter()
             .rect_filled(card, 12, PANEL.lerp_to_gamma(RAISED, over));
-        self.paint_cover(ui, art, cover, self.cover.as_deref());
+        self.paint_cover(ui, cover);
         ui.painter()
             .rect_stroke(card, 12, (1., border), StrokeKind::Inside);
 
@@ -453,14 +470,7 @@ impl Post {
                 1.,
             )
         });
-        let url = self.cover.as_deref();
-        let texture = self.texture.get().and_then(|slot| slot.get());
-        let covered = matches!(texture, Some(Some(_))) || (url.is_some() && texture.is_none());
-        let extra = if covered {
-            ui.available_width() * 10. / 16.
-        } else {
-            0.
-        };
+        let extra = ui.available_width() * 10. / 16.;
         // Expanding a post grows the card instead of jumping.
         let text_height = slide(
             ui.ctx(),
@@ -482,11 +492,9 @@ impl Post {
         let r = r.translate(vec2(0., 12. * (1. - shown)));
         fill(ui, r, 12, PANEL, LINE);
         let mut origin = r.min + vec2(18., 18.);
-        if covered {
-            let rect = Rect::from_min_size(r.min, vec2(r.width(), extra));
-            self.paint_cover(ui, art, rect, url);
-            origin.y += extra;
-        }
+        let rect = Rect::from_min_size(r.min, vec2(r.width(), extra));
+        self.paint_cover(ui, rect);
+        origin.y += extra;
         text(
             ui,
             origin,
@@ -580,10 +588,11 @@ pub fn news(ui: &mut Ui, art: &Art, feed: Option<&Feed>) {
         ui.ctx().open_url(OpenUrl::new_tab(hosts::SUBMIT));
     }
     ui.add_space(10.);
-    if feed.is_none_or(|f| f.posts.is_empty()) {
+    let (posts, loading) = feed.map(Feed::pictured).unwrap_or_default();
+    if posts.is_empty() {
         ui.add_space(14.);
         let r = space(ui, 288.);
-        empty_news(ui, art, r, feed.is_none());
+        empty_news(ui, art, r, loading || feed.is_none());
     } else if let Some(feed) = feed {
         if feed.stale && !feed.pending {
             ui.add_space(14.);
@@ -598,7 +607,7 @@ pub fn news(ui: &mut Ui, art: &Art, feed: Option<&Feed>) {
             );
         }
         let cols = if ui.available_width() >= 1326. { 3 } else { 2 };
-        for (line, row) in feed.posts.chunks(cols).enumerate() {
+        for (line, row) in posts.chunks(cols).enumerate() {
             ui.add_space(20.);
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.x = 24.;
@@ -791,7 +800,7 @@ fn faded_card(ui: &Ui, area: Rect, width: f32, paint: impl FnOnce()) {
     }
 }
 
-fn carousel(ui: &mut Ui, art: &Art, posts: &[Post], area: Rect) {
+fn carousel(ui: &mut Ui, art: &Art, posts: &[&Post], area: Rect) {
     let id = ui.id().with("carousel");
     let mut state = ui.data(|d| d.get_temp::<Carousel>(id)).unwrap_or_default();
     let now = ui.input(|i| i.time);
@@ -864,7 +873,7 @@ fn carousel(ui: &mut Ui, art: &Art, posts: &[Post], area: Rect) {
 }
 
 pub fn preview(ui: &mut Ui, art: &Art, feed: Option<&Feed>, area: Rect) -> bool {
-    let count = feed.map_or(0, |f| f.posts.len());
+    let (posts, loading) = feed.map(Feed::pictured).unwrap_or_default();
     let section = area;
     let heading = section.min + vec2(0., 17.);
     text(
@@ -893,10 +902,10 @@ pub fn preview(ui: &mut Ui, art: &Art, feed: Option<&Feed>, area: Rect) -> bool 
     );
     let clicked = hit(ui, link, "all-news", 6).clicked();
     let cards = Rect::from_min_max(section.min + vec2(0., 56.), section.max);
-    if let Some(feed) = feed.filter(|_| count > 0) {
-        carousel(ui, art, &feed.posts[..count.min(3)], cards);
+    if !posts.is_empty() {
+        carousel(ui, art, &posts[..posts.len().min(3)], cards);
     } else {
-        empty_news(ui, art, cards, feed.is_none());
+        empty_news(ui, art, cards, loading || feed.is_none());
     }
     clicked
 }

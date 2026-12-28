@@ -30,6 +30,7 @@ use std::{
 };
 
 enum Message {
+    Crash(PathBuf, String, Vec<crashes::Report>),
     Feed(feed::Feed),
     Update(String, Vec<String>),
     Backdrops(Vec<egui::TextureHandle>),
@@ -355,6 +356,13 @@ impl eframe::App for Launcher {
                     }
                     self.update = Some((version, notes));
                 }
+                Message::Crash(folder, message, reports) => {
+                    self.crashes = reports;
+                    if !self.busy && self.running.is_none() && self.profile.folder == folder {
+                        self.failed = true;
+                        self.status = message;
+                    }
+                }
                 Message::Feed(mut f) => {
                     if let Some(previous) = &mut self.feed {
                         f.keep_saved(previous);
@@ -368,9 +376,19 @@ impl eframe::App for Launcher {
                 }
                 Message::Done(result) => {
                     self.busy = false;
-                    self.launching = false;
+                    let launched = std::mem::take(&mut self.launching);
+                    if launched
+                        && (result.is_err()
+                            || self.stopped.load(std::sync::atomic::Ordering::Acquire))
+                        && self.running.as_ref().is_some_and(launch::Game::exited)
+                    {
+                        self.running = None;
+                        self.memory = None;
+                    }
                     self.crashes = crashes::list(&self.home);
-                    if std::mem::take(&mut self.switching) {
+                    if std::mem::take(&mut self.switching)
+                        || (launched && result.as_ref().is_ok_and(|(s, _)| !s.is_empty()))
+                    {
                         self.files = Files::scan(&self.profile.folder);
                     }
                     self.game_check = Instant::now();
@@ -419,10 +437,25 @@ impl eframe::App for Launcher {
                     self.game_visible = false;
                     if let Some(game) = played.filter(|_| self.running.is_none()) {
                         let exit = game.exit(self.memory.take());
-                        if let Ok(Some(reason)) = crashes::save(&self.home, &self.profile, &exit) {
-                            self.failed = true;
-                            self.status = format!("{reason} · Настройки → Сбои игры");
-                            self.crashes = crashes::list(&self.home);
+                        // The launch worker owns startup failures, including trial runs.
+                        if !self.launching {
+                            let (home, profile, tx, ctx) = (
+                                self.home.clone(),
+                                self.profile.clone(),
+                                self.tx.clone(),
+                                ctx.clone(),
+                            );
+                            thread::spawn(move || {
+                                if let Ok(Some(d)) = crashes::save(&home, &profile, &exit, "", None)
+                                {
+                                    let _ = tx.send(Message::Crash(
+                                        profile.folder,
+                                        d.diagnosis.message(),
+                                        crashes::list(&home),
+                                    ));
+                                    ctx.request_repaint();
+                                }
+                            });
                         }
                         self.next_loading_screen();
                     }

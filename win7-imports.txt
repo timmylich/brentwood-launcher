@@ -240,6 +240,7 @@ opengl32.dll!wglShareLists
 shell32.dll!DragFinish
 shell32.dll!DragQueryFileW
 shell32.dll!SHCreateItemFromParsingName
+shell32.dll!SHGetFolderPathW
 shell32.dll!SetCurrentProcessExplicitAppUserModelID
 shlwapi.dll!AssocQueryStringW
 user32.dll!AdjustWindowRectEx
@@ -261,7 +262,9 @@ user32.dll!DispatchMessageW
 user32.dll!EmptyClipboard
 user32.dll!EnableMenuItem
 user32.dll!EnumClipboardFormats
+user32.dll!EnumDisplayDevicesW
 user32.dll!EnumDisplayMonitors
+user32.dll!EnumDisplaySettingsW
 user32.dll!EnumThreadWindows
 user32.dll!EnumWindows
 user32.dll!FlashWindowEx
