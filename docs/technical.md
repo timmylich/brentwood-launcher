@@ -32,7 +32,7 @@ For startup diagnostics, launch.log records file checks, IPv4 lookup, helper pre
 
 ## Linux
 
-Extract the Linux tarball to a user-writable location with `mkdir -p ~/.local && tar -xzf sfrp-1.1.2-linux-x86_64.tar.gz -C ~/.local`. Run `~/.local/bin/sfrp`. The desktop entry expects `~/.local/bin` on the desktop session's PATH. Keep the name `sfrp` for binary updates. Config and launch helpers live under `$XDG_CONFIG_HOME/sfrp` (default `~/.config/sfrp`).
+Extract the Linux tarball to a user-writable location with `mkdir -p ~/.local && tar -xzf sfrp-1.1.0-linux-x86_64.tar.gz -C ~/.local`. Run `~/.local/bin/sfrp`. The desktop entry expects `~/.local/bin` on the desktop session's PATH. Keep the name `sfrp` for binary updates. Config and launch helpers live under `$XDG_CONFIG_HOME/sfrp` (default `~/.config/sfrp`).
 
 Use an X11 or Wayland desktop with OpenGL and a desktop portal for the folder picker. Install Wine with support for 32-bit Windows programs. Настройки → Лаунчер detects `wine` on PATH and accepts absolute paths for the runner and prefix. The default prefix is the wine subdirectory of the config directory. For Proton, select the executable named `proton` and specify the compatdata directory containing `pfx`. The Steam path defaults to `~/.steam/steam` or set `STEAM_COMPAT_CLIENT_INSTALL_PATH`. Keep the Wine Z: mapping to the Linux root. The launcher monitors the selected gta_sa.exe mapping through /proc. Stop sends SIGTERM to that process. Window detection and launch.log diagnostics described above are Windows-specific.
 
