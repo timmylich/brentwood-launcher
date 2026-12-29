@@ -297,7 +297,15 @@ fn monitor_and_stop_only_the_selected_executable() -> Result<()> {
             child => break child?,
         }
     };
-    let game = Game::running(&dir)?.context("missing test child")?;
+    // spawn() can return before the kernel maps the new executable.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let game = loop {
+        if let Some(game) = Game::running(&dir)? {
+            break game;
+        }
+        ensure!(Instant::now() < deadline, "missing test child");
+        thread::sleep(Duration::from_millis(10));
+    };
     assert_eq!(game.pid, child.id());
     let stopped = AtomicBool::new(false);
     game.stop(&stopped)?;
