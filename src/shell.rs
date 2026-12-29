@@ -13,6 +13,18 @@ pub fn home() -> Option<std::path::PathBuf> {
     Some(std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("SFRP"))
 }
 
+pub fn move_new(from: &Path, to: &Path) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    extern "system" {
+        fn MoveFileExW(from: *const u16, to: *const u16, flags: u32) -> i32;
+    }
+    let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>();
+    if unsafe { MoveFileExW(wide(from).as_ptr(), wide(to).as_ptr(), 8) } == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 pub fn busy(e: &io::Error) -> bool {
     e.raw_os_error() == Some(32)
 }

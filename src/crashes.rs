@@ -34,7 +34,6 @@ pub struct Report {
 pub struct Exit {
     #[cfg(windows)]
     pub pid: u32,
-    #[cfg(windows)]
     pub previous: Vec<LogEnd>,
     pub window: Option<bool>,
     /// Unknown under Wine.
@@ -66,7 +65,6 @@ const LOGS: [&str; 4] = [
 
 // Some loaders append across launches. Match a short suffix at its original
 // position so a truncated/replaced log is still read from the beginning.
-#[cfg(windows)]
 #[derive(Debug)]
 pub struct LogEnd {
     path: PathBuf,
@@ -74,7 +72,6 @@ pub struct LogEnd {
     sample: Vec<u8>,
 }
 
-#[cfg(windows)]
 pub fn before_launch(root: &Path) -> Vec<LogEnd> {
     use std::io::{Read, Seek, SeekFrom};
     LOGS.iter()
@@ -95,16 +92,15 @@ pub fn before_launch(root: &Path) -> Vec<LogEnd> {
         .collect()
 }
 
-fn text(path: &Path, _exit: &Exit) -> Option<String> {
+fn text(path: &Path, exit: &Exit) -> Option<String> {
     use std::io::{Read, Seek, SeekFrom};
     let mut file = fs::File::open(path).ok()?;
     let len = file.metadata().ok()?.len();
     let start = len.saturating_sub(2 << 20);
-    #[cfg(windows)]
-    let start = if let Some(old) = _exit
+    let start = if let Some(old) = exit
         .previous
         .iter()
-        .find(|old| old.path == path && old.offset < len && old.offset > start)
+        .find(|old| old.path == path && old.offset <= len && old.offset > start)
     {
         let mut sample = vec![0; old.sample.len()];
         file.seek(SeekFrom::Start(old.offset.saturating_sub(256)))
@@ -571,7 +567,6 @@ fn report_collects_fresh_logs_and_hides_the_password() -> Result<()> {
     let mut exit = Exit {
         #[cfg(windows)]
         pid: 0,
-        #[cfg(windows)]
         previous: vec![],
         window: None,
         code: Some(0xC000_0005),
@@ -588,6 +583,8 @@ fn report_collects_fresh_logs_and_hides_the_password() -> Result<()> {
     {
         record_success(&reports[0].path, "без gta_sa.set", "s3cret")?;
         assert!(read(&reports[0].path)?.contains("игра запустилась"));
+    }
+    {
         let log = profile.folder.join("modloader.log");
         fs::write(&log, "Unhandled exception at 0x1 in Old.asi (+0x2)\n")?;
         exit.previous = before_launch(&profile.folder);

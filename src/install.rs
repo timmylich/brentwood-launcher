@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
+    io::Write,
     path::{Component, Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -11,7 +12,7 @@ use std::{
 };
 
 // Pinned archive expands to 2,089,144,276 bytes. Leave room for cluster rounding.
-pub const REQUIRED: u64 = 3_435_973_837;
+pub const REQUIRED: u64 = 3_113_851_290;
 
 #[cfg(windows)]
 pub(crate) fn free_space(dir: &Path) -> Result<u64> {
@@ -172,7 +173,7 @@ pub fn space(dest: &Path) -> Result<u64> {
     free_space(&canonical)
 }
 
-pub fn prepare(dest: &Path, saved: u64) -> Result<()> {
+fn prepare(dest: &Path, saved: u64) -> Result<()> {
     let needed = REQUIRED.saturating_sub(saved);
     ensure!(space(dest)? >= needed, "Недостаточно свободного места");
     let parent = dest.parent().context("Нет родительской папки")?;
@@ -247,6 +248,69 @@ fn record(home: &Path, dest: &Path) -> PathBuf {
 }
 
 impl Job {
+    fn staging(&self) -> Result<PathBuf> {
+        let parent = self.dest.parent().context("Нет родительской папки")?;
+        crate::bonus::safe(parent, &format!(".sfrp-{:x}.stage", self.token))
+    }
+    pub fn start_stage(&self) -> Result<(PathBuf, fs::File)> {
+        let root = self.staging()?;
+        fs::create_dir(&root)?;
+        let mut log = fs::File::create_new(root.join("files"))?;
+        writeln!(log, "{}", serde_json::to_string(self)?)?;
+        let stage = root.join("game");
+        fs::create_dir(&stage)?;
+        Ok((stage, log))
+    }
+    // The journal stays outside the directory renamed into place. Replay only
+    // recorded creations, in reverse order, never recursively delete a tree.
+    pub fn clean_stage(&self) -> Result<()> {
+        let root = self.staging()?;
+        if !root.try_exists()? {
+            return Ok(());
+        }
+        self.open()?;
+        let log = crate::bonus::safe(&root, "files")?;
+        let journal = fs::read_to_string(&log)?;
+        let mut lines = journal.lines();
+        ensure!(
+            lines.next() == Some(&serde_json::to_string(self)?),
+            "Чужая папка распаковки"
+        );
+        let stage = crate::bonus::safe(&root, "game")?;
+        let replay = |line: &str| -> Result<()> {
+            let (name, id): (String, Option<(u64, u64)>) = serde_json::from_str(line)?;
+            let path = crate::bonus::safe(&stage, &name)?;
+            if let Some(id) = id {
+                ensure!(identity(&fs::File::open(&path)?)? == id);
+                fs::remove_file(path)?;
+            } else {
+                fs::remove_dir(path)?;
+            }
+            Ok(())
+        };
+        if stage.try_exists()? {
+            for line in lines.rev() {
+                let _ = replay(line);
+            }
+            if fs::remove_dir(&stage).is_err() {
+                // A power loss can leave a file the journal misses. Set the rest aside
+                // so that it cannot block the download.
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
+                fs::rename(
+                    &root,
+                    root.with_extension(format!("{:x}.old", now.as_nanos())),
+                )?;
+                return Ok(());
+            }
+        }
+        fs::remove_file(log)?;
+        fs::remove_dir(root)?;
+        Ok(())
+    }
+    pub fn resume(&self) -> Result<()> {
+        self.clean_stage()?;
+        prepare(&self.dest, self.saved())
+    }
     pub fn part(&self) -> PathBuf {
         self.dest
             .with_file_name(format!(".sfrp-{:x}.part", self.token))
@@ -269,19 +333,33 @@ impl Job {
         if job.dest != dest || !dest.is_absolute() || dest.file_name().is_none() {
             return None;
         }
-        job.open().ok()?;
+        if job.open().is_err() && !job.completed() {
+            return None;
+        }
         Some(job)
     }
     pub fn pending(home: &Path) -> Option<Self> {
         let dest = fs::read_to_string(home.join("paused.txt")).ok()?;
         Self::load(home, Path::new(&dest))
     }
+    pub fn completed(&self) -> bool {
+        self.dest.symlink_metadata().is_ok_and(|m| m.is_dir())
+            && fs::read_to_string(self.dest.join(".sfrp-build"))
+                .is_ok_and(|id| id.trim() == asset().sha256)
+            && crate::game::Profile {
+                folder: self.dest.clone(),
+                standard: true,
+                ..Default::default()
+            }
+            .verify(&|_, _| {})
+            .is_ok()
+    }
     pub fn begin(home: &Path, dest: PathBuf) -> Result<Self> {
-        let old = Self::load(home, &dest);
-        prepare(&dest, old.as_ref().map_or(0, Self::saved))?;
-        let job = if let Some(job) = old {
+        let job = if let Some(job) = Self::load(home, &dest) {
+            job.resume()?;
             job
         } else {
+            prepare(&dest, 0)?;
             let mut job = Self {
                 dest,
                 token: std::time::SystemTime::now()
@@ -305,10 +383,22 @@ impl Job {
         )?;
         Ok(job)
     }
+    pub fn finalize(&self, home: &Path) -> Result<()> {
+        // A locked ZIP must not reselect this installation on every startup.
+        let cleanup = self.finish(home, true);
+        if cleanup.is_err() {
+            let _ = self.finish(home, false);
+        }
+        cleanup
+    }
     pub fn finish(&self, home: &Path, delete: bool) -> Result<()> {
         if delete {
-            let _owned = self.open()?;
-            fs::remove_file(self.part())?;
+            if !matches!(self.part().symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+            {
+                let _owned = self.open()?;
+                let _ = self.clean_stage();
+                fs::remove_file(self.part())?;
+            }
             fs::remove_file(record(home, &self.dest))?;
         }
         fs::remove_file(home.join("paused.txt"))?;
@@ -353,6 +443,55 @@ impl Transfer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resume_only_removes_own_extraction() -> Result<()> {
+        let home = std::env::temp_dir().join(format!("sfrp-resume-{}", std::process::id()));
+        fs::create_dir(&home)?;
+        let job = Job::begin(&home, home.join("game"))?;
+        let (stage, mut log) = job.start_stage()?;
+        let file = fs::File::create_new(stage.join("partial"))?;
+        writeln!(
+            log,
+            "{}",
+            serde_json::to_string(&("partial", identity(&file)?))?
+        )?;
+        drop((log, file));
+        let other = home.join(".sfrp-other.stage");
+        fs::create_dir(&other)?;
+        Job::pending(&home).unwrap().resume()?;
+        let staging = job.staging()?;
+        assert!(!staging.exists() && other.exists() && job.part().exists());
+        // A torn journal line and an unrecorded file must not block the download.
+        let (stage, mut log) = job.start_stage()?;
+        write!(log, "[\"par")?;
+        drop(log);
+        fs::write(stage.join("unknown"), "kept")?;
+        job.resume()?;
+        assert!(!staging.exists());
+        assert!(fs::read_dir(&home)?
+            .flatten()
+            .any(|e| e.path().join("game/unknown").is_file()));
+        fs::create_dir(&staging)?;
+        fs::write(staging.join("files"), "foreign")?;
+        assert!(job.resume().is_err());
+        assert_eq!(fs::read(staging.join("files"))?, b"foreign");
+        fs::remove_dir_all(home)?;
+        Ok(())
+    }
+
+    #[test]
+    fn pending_needs_verified_destination() -> Result<()> {
+        let home = std::env::temp_dir().join(format!("sfrp-completed-{}", std::process::id()));
+        fs::create_dir(&home)?;
+        let job = Job::begin(&home, home.join("game"))?;
+        fs::create_dir(&job.dest)?;
+        fs::write(job.dest.join(".sfrp-build"), asset().sha256)?;
+        assert!(!Job::pending(&home).unwrap().completed());
+        job.finish(&home, true)?;
+        fs::remove_dir_all(home)?;
+        Ok(())
+    }
 
     #[test]
     fn paths_and_partial_ownership() -> Result<()> {

@@ -8,7 +8,7 @@ use std::{
     time::Duration,
 };
 
-use crate::hosts::{self, OLD_SITE, OLD_TELEGRAM, SITE, TELEGRAM};
+use crate::hosts::{self, SITE, TELEGRAM};
 const CACHE: &str = "news.json";
 
 fn between<'a>(s: &'a str, start: &str, end: &str) -> Option<&'a str> {
@@ -63,35 +63,33 @@ fn plain(html: &str) -> String {
 }
 
 fn telegram_cover(message: &str) -> Option<String> {
-    let (_, photo) = message
-        .split_once("tgme_widget_message_photo_wrap")
-        .or_else(|| message.split_once("tgme_widget_message_video_thumb"))
-        .or_else(|| message.split_once("tgme_widget_message_link_preview"))?;
-    let url = between(photo, "background-image:url('", "'")?;
-    hosts::telegram_image(url).then(|| url.to_owned())
-}
-
-#[cfg(test)]
-fn telegram(html: &str) -> Vec<Post> {
-    channel(html, false)
-}
-
-fn channel(html: &str, brentwood: bool) -> Vec<Post> {
-    // Same public channel, dates and ordering as php-api's TelegramNews.
-    let mut posts: Vec<_> = html
-        .split(&format!(
-            "data-post=\"{}/",
-            if brentwood {
-                hosts::HANDLE.trim_start_matches('@')
-            } else {
-                OLD_TELEGRAM.rsplit('/').next().unwrap()
+    message
+        .split("class=\"tgme_widget_message_")
+        .skip(1)
+        .find_map(|part| {
+            let class = part.split([' ', '"']).next()?;
+            if !matches!(class, "photo_wrap" | "video_thumb") {
+                return None;
             }
-        ))
+            let tag = part.split_once('>')?.0;
+            let url = between(tag, "background-image:url('", "'")?;
+            hosts::telegram_image(url).then(|| url.to_owned())
+        })
+}
+
+fn telegram(html: &str) -> Vec<Post> {
+    let mut posts: Vec<_> = html
+        .split("data-post=\"")
         .skip(1)
         .filter_map(|part| {
+            let (channel, part) = part.split_once('/')?;
+            if channel != hosts::HANDLE.trim_start_matches('@') {
+                return None;
+            }
             let (id, message) = part.split_once('"')?;
             let id = id.parse::<u64>().ok().filter(|id| *id > 0)?;
-            let date = message.split_once("tgme_widget_message_date")?.1;
+            let (message, date) = message.split_once("tgme_widget_message_date")?;
+            let cover = telegram_cover(message)?;
             let time = between(date, "<time datetime=\"", "\"")?;
             let published_at = DateTime::parse_from_rfc3339(time).ok()?.timestamp();
             // A quoted document uses the same base class as the caption,
@@ -106,40 +104,27 @@ fn channel(html: &str, brentwood: bool) -> Vec<Post> {
                     }
                     Some(plain(body.split_once("</div>")?.0))
                 })?;
-            if text.is_empty() || (brentwood && text.to_lowercase().contains("канал переехал"))
-            {
+            if text.is_empty() {
                 return None;
             }
             Some(Post {
-                brentwood,
                 id,
                 text,
                 published_at,
-                cover: telegram_cover(message),
+                cover,
                 texture: Default::default(),
             })
         })
         .collect();
     posts.sort_by_key(|p| std::cmp::Reverse(p.id));
     posts.dedup_by_key(|p| p.id);
-    // The parked channel has a move notice and a stray reply. Require enough
-    // published stories for the Home carousel before changing news sources.
-    if brentwood && posts.len() < 3 {
-        posts.clear();
-    }
     posts
 }
 
 fn site(html: &str) -> Vec<Post> {
-    let brentwood = html.contains(&format!("href=\"{}/", hosts::CHANNEL));
-    let base = if brentwood {
-        hosts::CHANNEL
-    } else {
-        hosts::OLD_CHANNEL
-    };
     // Only accept official post links from the site's rendered InfoCards.
     // The cards have no publication date. Never invent one from the fetch time.
-    html.split(&format!("href=\"{base}/"))
+    html.split(&format!("href=\"{}/", hosts::CHANNEL))
         .skip(1)
         .filter_map(|part| {
             let (id, card) = part.split_once('"')?;
@@ -153,9 +138,10 @@ fn site(html: &str) -> Vec<Post> {
                 .and_then(|s| s.split_once('>'))
                 .map(|(_, body)| plain(body))
                 .unwrap_or_default();
-            let cover = between(card, "<img src=\"", "\"").and_then(hosts::site_image);
+            let cover = between(card, "<img src=\"", "\"")
+                .filter(|url| hosts::site_image(url))?
+                .to_owned();
             Some(Post {
-                brentwood,
                 id,
                 text: format!("{title}\n{summary}"),
                 published_at: 0,
@@ -166,9 +152,17 @@ fn site(html: &str) -> Vec<Post> {
         .collect()
 }
 
+// The site shows only a few cards without dates. Add them to the saved posts, never replace those.
+fn merge(mut saved: Vec<Post>, cards: Vec<Post>) -> Vec<Post> {
+    saved.extend(cards);
+    saved.sort_by_key(|p| std::cmp::Reverse(p.id));
+    saved.dedup_by_key(|p| p.id);
+    saved.truncate(10);
+    saved
+}
+
 fn fetch_posts(url: &str, parse: fn(&str) -> Vec<Post>) -> Result<Vec<Post>> {
     let client = hosts::direct()?;
-    let quick = url == TELEGRAM || url == SITE;
     let send = || {
         client
             .get(url)
@@ -177,18 +171,21 @@ fn fetch_posts(url: &str, parse: fn(&str) -> Vec<Post>) -> Result<Vec<Post>> {
                 "User-Agent",
                 concat!("Brentwood-Launcher/", env!("CARGO_PKG_VERSION")),
             )
-            .timeout(if quick {
-                hosts::QUICK
-            } else {
-                Duration::from_secs(12)
-            })
+            .timeout(Duration::from_secs(12))
             .send()
     };
-    let mut response = send()?;
-    if !quick && response.status().is_server_error() {
+    let started = std::time::Instant::now();
+    let first = send();
+    let retry = match &first {
+        Ok(response) => response.status().is_server_error(),
+        Err(e) => (e.is_connect() || e.is_timeout()) && started.elapsed() < hosts::QUICK,
+    };
+    let response = if retry {
         std::thread::sleep(Duration::from_millis(300));
-        response = send()?;
-    }
+        send()?
+    } else {
+        first?
+    };
     hosts::check_status(&response)?;
     let mut html = String::new();
     response
@@ -197,7 +194,6 @@ fn fetch_posts(url: &str, parse: fn(&str) -> Vec<Post>) -> Result<Vec<Post>> {
         .read_to_string(&mut html)?;
     ensure!(html.len() <= 4_000_000, "HTML exceeds 4 MB");
     let mut posts = parse(&html);
-    posts.retain(Post::has_cover);
     posts.truncate(10);
     ensure!(!posts.is_empty(), "no readable official posts in HTML");
     Ok(posts)
@@ -226,7 +222,7 @@ impl Feed {
     pub fn cached(home: &Path) -> Option<Self> {
         let file = fs::File::open(home.join(CACHE)).ok()?;
         let mut posts: Vec<Post> = serde_json::from_reader(file.take(2_000_000)).ok()?;
-        posts.retain(Post::has_cover);
+        posts.retain(|p| hosts::telegram_image(&p.cover) || hosts::site_image(&p.cover));
         (!posts.is_empty() && posts.len() <= 10).then_some(Self {
             posts,
             stale: true,
@@ -236,14 +232,12 @@ impl Feed {
     }
 
     pub(super) fn news(home: &Path) -> Result<Vec<Post>> {
-        let posts = fetch_posts(TELEGRAM, |html| channel(html, true))
-            .or_else(|_| fetch_posts(OLD_TELEGRAM, |html| channel(html, false)))
-            .or_else(|err| {
-                log(home, format_args!("Telegram: {err:#}. Trying {SITE}"));
-                fetch_posts(SITE, site)
-                    .or_else(|_| fetch_posts(OLD_SITE, site))
-                    .context("InfoCards")
-            })?;
+        let posts = fetch_posts(TELEGRAM, telegram).or_else(|err| {
+            log(home, format_args!("Telegram: {err:#}. Trying {SITE}"));
+            let cards = fetch_posts(SITE, site).context("InfoCards")?;
+            let saved = Self::cached(home).map_or(vec![], |feed| feed.posts);
+            Ok::<_, anyhow::Error>(merge(saved, cards))
+        })?;
         if let Err(err) = save(home, &posts) {
             log(home, format_args!("saving {CACHE}: {err:#}"));
         }
@@ -256,38 +250,42 @@ mod tests {
     use super::*;
 
     #[test]
-    fn moved_channel_is_not_news() {
-        let item = |id, body: &str| {
-            format!(
-                r#"data-post="brentwood_official/{id}" tgme_widget_message_text">{body}</div>
-            tgme_widget_message_date"><time datetime="2026-12-10T11:00:00+03:00">"#
-            )
-        };
-        let preview = item(5, "КАНАЛ ПЕРЕЕХАЛ") + &item(7, "Ответ");
-        assert!(channel(&preview, true).is_empty());
-        let news = preview + &item(8, "Новости") + &item(9, "События");
-        assert_eq!(channel(&news, true).len(), 3);
-    }
-
-    #[test]
-    fn channel_posts_keep_dates_text_and_their_own_covers() {
-        let html = r#"
-            data-post="sfrp_official/7" tgme_widget_message_text"><b>Сбор&#33;</b><br/>A &amp; B &#x41;</div>
-            tgme_widget_message_date"><time datetime="2026-12-10T11:00:00+03:00">
-            data-post="sfrp_official/8" tgme_widget_message_photo_wrap background-image:url('https://cdn4.telesco.pe/file/a')
-            tgme_widget_message_text">Новость</div> tgme_widget_message_date"><time datetime="2026-12-11T11:00:00+03:00">
-        "#;
-        let posts = telegram(html);
-        assert_eq!(posts.len(), 2);
-        assert_eq!(posts[0].id, 8);
-        assert_eq!(
-            posts[0].cover.as_deref(),
-            Some("https://cdn4.telesco.pe/file/a")
+    fn only_attached_media_counts_even_on_a_short_page() {
+        let posts = telegram(
+            r#"
+            <div data-post="brentwood_official/6079">
+            <div class="tgme_widget_message_grouped_wrap">
+            <a class="tgme_widget_message_photo_wrap grouped_media_wrap blured js-message_photo" style="left:0px;background-image:url('https://cdn4.telesco.pe/file/a')"></a>
+            <a class="tgme_widget_message_photo_wrap grouped_media_wrap" style="background-image:url('https://cdn4.telesco.pe/file/b')"></a></div>
+            <div class="tgme_widget_message_text js-message_text"><b>Сбор&#33;</b><br/>A &amp; B &#x41;</div>
+            <a class="tgme_widget_message_date"><time datetime="2026-12-10T11:00:00+03:00"></time></a></div>
+            <div data-post="brentwood_official/6080">
+            <i class="tgme_widget_message_video_thumb" style="background-image:url('https://cdn4.telesco.pe/file/video')"></i>
+            <div class="tgme_widget_message_text js-message_text">Видео</div>
+            <a class="tgme_widget_message_date"><time datetime="2026-12-10T12:00:00+03:00"></time></a></div>
+            <div data-post="brentwood_official/6092">
+            <div class="tgme_widget_message_text js-message_text">Только текст</div>
+            <a class="tgme_widget_message_date"><time datetime="2026-12-11T11:00:00+03:00"></time></a></div>
+            <div data-post="brentwood_official/6093">
+            <a class="tgme_widget_message_reply"><i style="background-image:url('https://cdn4.telesco.pe/file/reply')"></i></a>
+            <div class="tgme_widget_message_text js-message_text">Ссылка</div>
+            <a class="tgme_widget_message_link_preview"><i style="background-image:url('https://cdn4.telesco.pe/file/link')"></i></a>
+            <a class="tgme_widget_message_date"><time datetime="2026-12-11T11:00:00+03:00"></time></a></div>
+            <div data-post="brentwood_official/6120">
+            <i class="tgme_widget_message_user_photo" style="background-image:url('https://cdn4.telesco.pe/file/avatar')"></i>
+            <div class="tgme_widget_message_text js-message_text">pinned a file<i class="emoji" style="background-image:url('https://cdn4.telesco.pe/file/emoji')"></i></div>
+            <a class="tgme_widget_message_date"><time datetime="2026-12-12T11:00:00+03:00"></time></a></div>
+            <div data-post="sfrp_official/7">
+            <a class="tgme_widget_message_photo_wrap" style="background-image:url('https://cdn4.telesco.pe/file/old')"></a>
+            <div class="tgme_widget_message_text js-message_text">Старый канал</div>
+            <a class="tgme_widget_message_date"><time datetime="2026-12-13T11:00:00+03:00"></time></a></div>
+        "#,
         );
+        assert_eq!(posts.len(), 2);
+        assert_eq!(posts[0].cover, "https://cdn4.telesco.pe/file/video");
+        assert_eq!(posts[1].id, 6079);
+        assert_eq!(posts[1].cover, "https://cdn4.telesco.pe/file/a");
         assert_eq!(posts[1].text, "Сбор!\nA & B A");
-        assert!(posts[1].cover.is_none());
-        assert_eq!(posts.iter().filter(|p| p.has_cover()).count(), 1);
-        assert!(posts[0].published_at > posts[1].published_at);
         assert!(telegram("<html>blocked</html>").is_empty());
     }
 
@@ -295,15 +293,18 @@ mod tests {
     fn quoted_documents_and_attachments_keep_the_post_caption() {
         let posts = telegram(
             r#"
-            data-post="sfrp_official/6026"
+            data-post="brentwood_official/6026"
+            <a class="tgme_widget_message_photo_wrap" style="background-image:url('https://cdn4.telesco.pe/file/6026')"></a>
             <div class="tgme_widget_message_text js-message_reply_text" dir="auto">sfrp64.apk</div>
             </a><div class="tgme_widget_message_text js-message_text" dir="auto"><b>МОБИЛЬНЫЙ ЛАУНЧЕР</b><br/>Описание</div>
             tgme_widget_message_date"><time datetime="2026-12-10T11:00:00+03:00">
-            data-post="sfrp_official/6025"
+            data-post="brentwood_official/6025"
+            <a class="tgme_widget_message_photo_wrap" style="background-image:url('https://cdn4.telesco.pe/file/6025')"></a>
             <div class="tgme_widget_message_document_title">patch.zip</div>
             <div class="tgme_widget_message_text js-message_text">Обновление</div>
             tgme_widget_message_date"><time datetime="2026-12-09T11:00:00+03:00">
-            data-post="sfrp_official/6024"
+            data-post="brentwood_official/6024"
+            <a class="tgme_widget_message_photo_wrap" style="background-image:url('https://cdn4.telesco.pe/file/6024')"></a>
             <div class="tgme_widget_message_text js-message_reply_text">file.txt</div>
             tgme_widget_message_date"><time datetime="2026-12-08T11:00:00+03:00">
         "#,
@@ -311,18 +312,19 @@ mod tests {
         assert_eq!(posts.len(), 2);
         assert_eq!(posts[0].parts(), ("МОБИЛЬНЫЙ ЛАУНЧЕР", "Описание"));
         assert_eq!(posts[1].text, "Обновление");
+        assert!(posts[0].published_at > posts[1].published_at);
     }
 
     #[test]
     fn site_accepts_only_linked_official_cards_without_fabricating_dates() {
         let posts = site(
-            r#"<a href="https://t.me/sfrp_official/12"><img src="https://sf-rp.com/storage/info-cards/test.jpg"><h3 class="title">Игра</h3><p class="text">Описание</p></a>
-            <a href="https://t.me/sfrp_official/"><h3>Empty</h3></a>"#,
+            r#"<a href="https://t.me/brentwood_official/12"><img src="https://bw-p.net/storage/info-cards/test.jpg"><h3 class="title">Игра</h3><p class="text">Описание</p></a>
+            <a href="https://t.me/sfrp_official/13"><img src="https://bw-p.net/storage/info-cards/test.jpg"><h3>Старый канал</h3></a>
+            <a href="https://t.me/brentwood_official/14"><h3>Нет фото</h3></a>"#,
         );
         assert_eq!(posts.len(), 1);
         assert_eq!(posts[0].text, "Игра\nОписание");
         assert_eq!(posts[0].id, 12);
-        assert!(posts[0].cover.is_some());
         assert_eq!(posts[0].published_at, 0);
     }
 
@@ -331,8 +333,35 @@ mod tests {
         let home = std::env::temp_dir().join(format!("sfrp-news-{}", std::process::id()));
         fs::create_dir(&home)?;
         let posts = site(
-            r#"<a href="https://t.me/sfrp_official/42"><img src="https://sf-rp.com/storage/info-cards/test.jpg"><h3>Новости</h3></a><a href="https://t.me/sfrp_official/43"><h3>Нет фото</h3></a>"#,
+            r#"<a href="https://t.me/brentwood_official/42"><img src="https://bw-p.net/storage/info-cards/test.jpg"><h3>Новости</h3></a><a href="https://t.me/brentwood_official/43"><h3>Нет фото</h3></a>"#,
         );
+        assert_eq!(posts.len(), 1);
+        for flag in ["", r#""brentwood":false,"#] {
+            let old = format!(
+                r#"[{{{flag}"id":42,"text":"old","published_at":0,"cover":"https://cdn4.telesco.pe/file/old"}}]"#
+            );
+            fs::write(home.join(CACHE), old)?;
+            assert!(Feed::cached(&home).is_none());
+        }
+        let card = |id, text: &str| {
+            site(&format!(
+                r#"<a href="https://t.me/brentwood_official/{id}"><img src="https://bw-p.net/storage/info-cards/test.jpg"><h3>{text}</h3></a>"#
+            ))
+        };
+        let mut merged = card(41, "Сохранено");
+        merged.extend(card(42, "Сохранено"));
+        let merged = merge(
+            merged,
+            [card(43, "Сайт"), card(42, "Сайт")]
+                .into_iter()
+                .flatten()
+                .collect(),
+        );
+        assert_eq!(
+            merged.iter().map(|p| p.id).collect::<Vec<_>>(),
+            [43, 42, 41]
+        );
+        assert!(merged[1].text.starts_with("Сохранено"));
         save(&home, &posts)?;
         let mut cached = Feed::cached(&home).unwrap();
         assert!(cached.stale);
@@ -354,14 +383,12 @@ mod tests {
     #[test]
     #[ignore = "live public feeds"]
     fn public_feeds() -> Result<()> {
-        for (url, parse) in [
-            (OLD_TELEGRAM, telegram as fn(&str) -> Vec<Post>),
-            (OLD_SITE, site),
-        ] {
-            let posts = fetch_posts(url, parse)?;
-            println!("{url}: {} posts, first ID {}", posts.len(), posts[0].id);
-            super::super::fetch(posts[0].cover.as_deref().context("missing cover")?)?;
-        }
+        let posts = fetch_posts(TELEGRAM, telegram)?;
+        println!(
+            "{TELEGRAM}: {:?}",
+            posts.iter().map(|p| p.id).collect::<Vec<_>>()
+        );
+        super::super::fetch(&posts[0].cover)?;
         Ok(())
     }
 }

@@ -2,13 +2,21 @@
 use serde::Deserialize;
 use std::sync::OnceLock;
 
-#[derive(Deserialize)]
-struct Entry {
-    version: semver::Version,
-    notes: Vec<String>,
+pub enum View {
+    History,
+    Release {
+        update: Option<String>,
+        notes: Vec<String>,
+    },
 }
 
-fn entries() -> &'static [Entry] {
+#[derive(Deserialize)]
+pub struct Entry {
+    pub version: semver::Version,
+    pub notes: Vec<String>,
+}
+
+pub fn entries() -> &'static [Entry] {
     static ENTRIES: OnceLock<Vec<Entry>> = OnceLock::new();
     ENTRIES.get_or_init(|| {
         serde_json::from_str(include_str!("../assets/changelog.json")).expect("Embedded changelog")
@@ -25,11 +33,6 @@ pub fn since(seen: &str) -> Vec<String> {
         .collect()
 }
 
-/// Notes of the newest version.
-pub fn latest() -> Vec<String> {
-    entries().first().map_or(vec![], |e| e.notes.clone())
-}
-
 #[test]
 fn changelog_covers_this_version() {
     let current = semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
@@ -41,5 +44,5 @@ fn changelog_covers_this_version() {
         since("0.9.0").len(),
         entries().iter().map(|e| e.notes.len()).sum::<usize>()
     );
-    assert!(since(env!("CARGO_PKG_VERSION")).is_empty() && !latest().is_empty());
+    assert!(since(env!("CARGO_PKG_VERSION")).is_empty());
 }

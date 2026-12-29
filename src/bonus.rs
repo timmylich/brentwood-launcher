@@ -180,7 +180,13 @@ impl Pack {
             size: self.size,
             sha256: self.sha256.clone(),
         };
-        download::fetch_with(hosts::direct, &asset, &cache, progress)?;
+        download::fetch_with(
+            hosts::direct,
+            &asset,
+            &cache,
+            progress,
+            &crate::install::Control::default(),
+        )?;
         self.unpack(fs::read(cache)?)
     }
 

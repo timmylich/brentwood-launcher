@@ -1,3 +1,4 @@
+use crate::changes::View as Changes;
 use crate::hosts;
 use crate::{feed, game, ui::*, window, Files, Launcher, Page};
 use eframe::egui::*;
@@ -12,11 +13,7 @@ pub enum Dialog {
     Destination(crate::install::Destination),
     Transfer(crate::install::Transfer),
     Bonus(crate::settings::Switch),
-    /// An offered update, or the news of the installed version.
-    Changes {
-        update: Option<String>,
-        notes: Vec<String>,
-    },
+    Changes(Changes),
     Crash {
         path: std::path::PathBuf,
         text: String,
@@ -822,7 +819,7 @@ impl Launcher {
             });
         }
         let play = Rect::from_min_size(nick_rect.right_top() + vec2(12., 0.), vec2(168., 48.));
-        let running = self.running.is_some() || (cfg!(windows) && self.launching);
+        let running = self.running.is_some() || self.launching;
         let play_ui = if running { parent } else { &*ui };
         let face = if running {
             raised(play_ui, play, "stop", [DANGER, DANGER_HOVER, DANGER_HOVER])
@@ -893,7 +890,7 @@ impl Launcher {
         if (self.busy && !running) || self.dialog.is_some() || !start {
             return;
         }
-        if running && self.running.is_none() {
+        if self.launching {
             self.stopped
                 .store(true, std::sync::atomic::Ordering::Release);
             self.status = "Останавливаем запуск…".into();
@@ -907,10 +904,27 @@ impl Launcher {
             let p = self.profile.clone();
             let home = self.home.clone();
             self.stopped = Default::default();
-            let stopped = self.stopped.clone();
+            let control = crate::install::Control {
+                stop: self.stopped.clone(),
+                ..Default::default()
+            };
+            let tx = self.tx.clone();
             self.launching = true;
             self.start(ui, move |progress| {
-                let message = p.launch(&home, progress, &stopped)?;
+                progress("Проверяем мастер-скрипт", 0.);
+                let _script = crate::download::refresh_script(&p.folder);
+                #[cfg(windows)]
+                if let Err(e) = _script {
+                    crate::launch::log(&home, format_args!("Мастер-скрипт не обновлён: {e:#}"));
+                }
+                let (message, game, previous) = p.launch(&home, progress, &control)?;
+                let _ = tx.send(crate::Message::Started(
+                    game,
+                    crate::LaunchContext {
+                        password: p.password,
+                        previous,
+                    },
+                ));
                 Ok((message, None))
             });
         }
@@ -949,10 +963,11 @@ impl Launcher {
                 req.title(),
                 164. + req.body(parent).size().y,
             ),
-            Dialog::Changes {
+            Dialog::Changes(Changes::History) => ("history", "История изменений", 520.),
+            Dialog::Changes(Changes::Release {
                 update,
                 notes: list,
-            } => (
+            }) => (
                 "changes",
                 if update.is_some() {
                     "Доступно обновление"
@@ -1003,7 +1018,7 @@ impl Launcher {
                     dialog,
                     Dialog::Destination(_)
                         | Dialog::Transfer(_)
-                        | Dialog::Changes { .. }
+                        | Dialog::Changes(_)
                         | Dialog::Crash { .. }
                 ) {
                     644.
@@ -1120,7 +1135,7 @@ impl Launcher {
                                 t.control.pause();
                             }
                         } else if button(ui, r, 258., 218., 360., "Продолжить", true) {
-                            match crate::install::prepare(&t.job.dest, t.job.saved()) {
+                            match t.job.resume() {
                                 Ok(()) => action = Some(Action::Install(t.job.clone())),
                                 Err(e) => {
                                     self.failed = true;
@@ -1167,7 +1182,7 @@ impl Launcher {
                     }
                     let info = match &dest.space {
                         Ok(bytes) => format!(
-                            "Свободно {:.1} ГБ   ·   Требуется 3,2 ГБ   ·   Загрузка 0,96 ГБ",
+                            "Свободно {:.1} ГБ   ·   Требуется 2,9 ГБ   ·   Загрузка 0,63 ГБ",
                             *bytes as f64 / 1073741824.
                         ),
                         Err(e) => e.to_string(),
@@ -1198,32 +1213,68 @@ impl Launcher {
                             Err(e) => dest.error = e.to_string(),
                         }
                     }
-                } else if let Dialog::Changes {
-                    update,
-                    notes: list,
-                } = dialog
-                {
-                    text(
-                        ui,
-                        r.min + vec2(26., 78.),
-                        Align2::LEFT_CENTER,
-                        &match update {
-                            Some(version) => format!("Что нового в версии {version}"),
-                            None => format!("Что нового в версии {}", env!("CARGO_PKG_VERSION")),
-                        },
-                        font(SEMI, 14.),
-                        TINT,
-                    );
-                    let area = Rect::from_min_max(r.min + vec2(26., 102.), r.max - vec2(26., 82.));
+                } else if let Dialog::Changes(view) = dialog {
+                    let top = if let Changes::Release { update, .. } = view {
+                        let version = update.as_deref().unwrap_or(env!("CARGO_PKG_VERSION"));
+                        text(
+                            ui,
+                            r.min + vec2(26., 78.),
+                            Align2::LEFT_CENTER,
+                            &format!("Что нового в версии {version}"),
+                            font(SEMI, 14.),
+                            TINT,
+                        );
+                        102.
+                    } else {
+                        68.
+                    };
+                    let area = Rect::from_min_max(r.min + vec2(26., top), r.max - vec2(26., 82.));
                     let mut child = ui.new_child(UiBuilder::new().max_rect(area));
-                    scroll("changes")
-                        .max_height(area.height())
-                        .show(&mut child, |ui| {
-                            let height = notes(ui, Pos2::ZERO, 592., list, false);
+                    let mut list = scroll(name);
+                    if matches!(view, Changes::History) {
+                        scrollbar(&mut child, 8.);
+                        list = list.scroll_bar_visibility(
+                            scroll_area::ScrollBarVisibility::VisibleWhenNeeded,
+                        );
+                    }
+                    list.max_height(area.height()).show(&mut child, |ui| {
+                        let show_notes = |ui: &mut Ui, list: &[String]| {
+                            let width = ui.available_width();
+                            let height = notes(ui, Pos2::ZERO, width, list, false);
                             let origin = space(ui, height).min;
-                            notes(ui, origin, 592., list, true);
-                        });
-                    if update.is_some() {
+                            notes(ui, origin, width, list, true);
+                        };
+                        match view {
+                            Changes::Release { notes, .. } => show_notes(ui, notes),
+                            Changes::History => {
+                                for entry in crate::changes::entries() {
+                                    let version = entry.version.to_string();
+                                    let marker = if version == env!("CARGO_PKG_VERSION") {
+                                        "  ·  Установлена"
+                                    } else {
+                                        ""
+                                    };
+                                    let heading = space(ui, 36.);
+                                    text(
+                                        ui,
+                                        heading.left_center(),
+                                        Align2::LEFT_CENTER,
+                                        &format!("Версия {version}{marker}"),
+                                        font(SEMI, 16.),
+                                        TINT,
+                                    );
+                                    show_notes(ui, &entry.notes);
+                                }
+                            }
+                        }
+                    });
+                    if matches!(
+                        view,
+                        Changes::Release {
+                            update: Some(_),
+                            ..
+                        }
+                    ) {
                         if button(ui, r, 26., h - 68., 190., "Позже", false) {
                             close = true;
                         }
@@ -1447,7 +1498,7 @@ impl Launcher {
                     let (title, hint) = if help && ready {
                         ("Переустановить игру", "Стандартная сборка в новой папке")
                     } else {
-                        ("Стандартная сборка", "Скачать 0,96 ГБ  ·  На диске 3,2 ГБ")
+                        ("Стандартная сборка", "Скачать 0,63 ГБ  ·  На диске 2,9 ГБ")
                     };
                     if row(ui, a, &a.download, title, hint).clicked() {
                         action = Some(Action::Download);
@@ -1510,6 +1561,8 @@ impl Launcher {
                         match game.stop(&self.stopped) {
                             Ok(()) => {
                                 self.running = None;
+                                self.launch_context = None;
+                                self.memory = None;
                                 self.game_visible = false;
                                 self.failed = false;
                                 self.status.clear();

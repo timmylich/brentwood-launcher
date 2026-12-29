@@ -28,9 +28,9 @@ OutFile "dist\BWP-Setup.exe"
 InstallDir "$LOCALAPPDATA\SFRP"
 RequestExecutionLevel user
 AllowSkipFiles off
-VIProductVersion "1.1.2.0"
+VIProductVersion "1.1.3.0"
 VIAddVersionKey "ProductName" "Brentwood Project"
-VIAddVersionKey "FileVersion" "1.1.2"
+VIAddVersionKey "FileVersion" "1.1.3"
 VIAddVersionKey "FileDescription" "Установка Brentwood Project"
 VIAddVersionKey "LegalCopyright" "Brentwood Project"
 !define MUI_ICON "assets\sfrp.ico"
@@ -61,9 +61,7 @@ VIAddVersionKey "LegalCopyright" "Brentwood Project"
    System::Free $2
  ${EndIf}
 !macroend
-Section
- SetShellVarContext current
- SetOutPath "$INSTDIR"
+!macro LauncherLock
  lock:
  System::Call 'kernel32::CreateFileW(w "$INSTDIR\launcher.lock", i 0x40000000, i 0, p 0, i 4, i 128, p 0) p.r8'
  ${If} $8 = -1
@@ -71,6 +69,11 @@ Section
    SetErrorLevel 2
    Abort
  ${EndIf}
+!macroend
+Section
+ SetShellVarContext current
+ SetOutPath "$INSTDIR"
+ !insertmacro LauncherLock
  StrCpy $9 0
  IfFileExists "$INSTDIR\sfrp.exe" 0 +2
    StrCpy $9 1
@@ -104,18 +107,28 @@ Section
      Delete "$SMPROGRAMS\SFRP.lnk"
  ${EndIf}
  WriteRegStr HKCU "${UNKEY}" "DisplayName" "Brentwood Project"
- WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "1.1.2"
+ WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "1.1.3"
  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\sfrp.exe"
  WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  System::Call 'kernel32::CloseHandle(p r8)'
 SectionEnd
 Section "Uninstall"
  SetShellVarContext current
+ !insertmacro LauncherLock
+ remove_launcher:
+ System::Call 'kernel32::DeleteFileW(w "$INSTDIR\sfrp.exe") i.r7 ?e'
+ Pop $6
+ ${If} $7 = 0
+ ${AndIf} $6 != 2 ; ERROR_FILE_NOT_FOUND
+   MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Не удалось удалить sfrp.exe. Закройте лаунчер Brentwood Project и повторите попытку." /SD IDCANCEL IDRETRY remove_launcher
+   System::Call 'kernel32::CloseHandle(p r8)'
+   SetErrorLevel 2
+   Abort
+ ${EndIf}
  Delete "$DESKTOP\SFRP.lnk"
  Delete "$DESKTOP\Brentwood Project.lnk"
  Delete "$SMPROGRAMS\SFRP.lnk"
  Delete "$SMPROGRAMS\Brentwood Project.lnk"
- Delete "$INSTDIR\sfrp.exe"
  Delete "$INSTDIR\sfrp-tile.ico"
  Delete "$INSTDIR\sfrp-mono.ico"
  Delete "$INSTDIR\sfrp-*.ico"
@@ -124,10 +137,11 @@ Section "Uninstall"
  Delete "$INSTDIR\update.exe"
  Delete "$INSTDIR\sfrp.update.exe"
  Delete "$INSTDIR\sfrp.update.part"
- Delete "$INSTDIR\launcher.lock"
  Delete "$INSTDIR\launcher-shell.txt"
  Delete "$INSTDIR\OFL.txt"
  Delete "$INSTDIR\Uninstall.exe"
  DeleteRegKey HKCU "${UNKEY}"
+ System::Call 'kernel32::CloseHandle(p r8)'
+ Delete "$INSTDIR\launcher.lock"
  RMDir "$INSTDIR"
 SectionEnd

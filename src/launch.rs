@@ -19,7 +19,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-fn log(home: &Path, message: impl std::fmt::Display) {
+pub fn log(home: &Path, message: impl std::fmt::Display) {
     let path = home.join("launch.log");
     if fs::metadata(&path).is_ok_and(|m| m.len() > 128 * 1024) {
         let _ = fs::rename(&path, home.join("launch.old.log"));
@@ -34,11 +34,13 @@ impl Profile {
         &self,
         home: &Path,
         progress: &download::Progress,
-        stopped: &AtomicBool,
-    ) -> Result<String> {
+        control: &crate::install::Control,
+    ) -> Result<(String, Game, Vec<crashes::LogEnd>)> {
         log(home, format_args!("Play · {}", self.folder.display()));
-        self.run_game(home, progress, stopped).map_err(|e| {
-            log(home, format_args!("Ошибка: {e:#}"));
+        self.run_game(home, progress, control).map_err(|e| {
+            if control.check().is_ok() {
+                log(home, format_args!("Ошибка: {e:#}"));
+            }
             anyhow::anyhow!("{e:#}")
         })
     }
@@ -47,8 +49,9 @@ impl Profile {
         &self,
         home: &Path,
         progress: &download::Progress,
-        stopped: &AtomicBool,
-    ) -> Result<String> {
+        control: &crate::install::Control,
+    ) -> Result<(String, Game, Vec<crashes::LogEnd>)> {
+        let stopped = &control.stop;
         let start = Instant::now();
         let nick = self.player_name()?;
         let (host, port) = game::server_parts(&self.server)?;
@@ -92,8 +95,9 @@ impl Profile {
         let client_name = if dotted { "SA:MP" } else { "open.mp" };
         let mut cmd = if dotted {
             use std::os::windows::process::CommandExt;
-            let exe = download::samp_cli(home, &|s, p| progress(&format!("SA:MP · {s}"), p))
-                .context("Не удалось подготовить клиент SA:MP")?;
+            let exe =
+                download::samp_cli(home, &|s, p| progress(&format!("SA:MP · {s}"), p), control)
+                    .context("Не удалось подготовить клиент SA:MP")?;
             let mut cmd = Command::new(exe);
             cmd.creation_flags(0x08000000) // CREATE_NO_WINDOW
                 .current_dir(&self.folder)
@@ -112,8 +116,12 @@ impl Profile {
             }
             cmd
         } else {
-            let exe = download::omp(home, &|s, p| progress(&format!("open.mp · {s}"), p))
-                .context("Не удалось подготовить open.mp")?;
+            let exe = download::omp(
+                home,
+                &|s, p| progress(&format!("open.mp · {s}"), p),
+                control,
+            )
+            .context("Не удалось подготовить open.mp")?;
             let mut cmd = Command::new(exe);
             cmd.current_dir(home)
                 .arg("--no-omp")
@@ -139,17 +147,19 @@ impl Profile {
         let mut previous_report: Option<PathBuf> = None;
         loop {
             let result = (|| {
-                if stopped.load(Ordering::Acquire) {
-                    return Ok(());
-                }
+                control.check()?;
                 idle()?;
-                if stopped.load(Ordering::Acquire) {
-                    return Ok(());
-                }
+                control.check()?;
                 progress(&format!("Запускаем {client_name}"), 0.);
-                self.wait_for_game(home, progress, &path, &mut cmd, client_name)
+                self.wait_for_game(home, progress, &path, &mut cmd, client_name, stopped)
             })();
             let cancelled = stopped.load(Ordering::Acquire);
+            if cancelled {
+                if let Ok((game, _)) = &result {
+                    // A trial must be stopped before restoring its files.
+                    game.stop(&AtomicBool::new(false))?;
+                }
+            }
             let early = result
                 .as_ref()
                 .err()
@@ -194,22 +204,20 @@ impl Profile {
                 }
                 None => {}
             }
-            if stopped.load(Ordering::Acquire) {
-                return Ok(String::new());
-            }
             let Some(diagnosis) = diagnosis else {
+                ensure!(!cancelled, "Запуск отменён");
                 log(
                     home,
                     format_args!("От нажатия «Играть» · {} мс", start.elapsed().as_millis()),
                 );
-                result?;
+                let (game, previous) = result?;
                 if let Some(report) = previous_report {
                     let _ = crashes::record_success(&report, &tried, &self.password);
                 }
-                return Ok(message);
+                return Ok((message, game, previous));
             };
             let Some(saved) = diagnosis? else {
-                return result.map(|_| message);
+                return result.map(|(game, previous)| (message, game, previous));
             };
             previous_report = saved.path;
             let d = saved.diagnosis;
@@ -217,9 +225,7 @@ impl Profile {
                 bail!("{}", d.message());
             }
             idle()?;
-            if stopped.load(Ordering::Acquire) {
-                return Ok(String::new());
-            }
+            control.check()?;
             if !reset {
                 reset = true;
                 if let Some(file) = &settings {
@@ -254,11 +260,13 @@ impl Profile {
         path: &Path,
         cmd: &mut Command,
         client_name: &str,
-    ) -> Result<()> {
+        stopped: &AtomicBool,
+    ) -> Result<(Game, Vec<crashes::LogEnd>)> {
         let cli_log = home.join("omp-launcher.log");
         let modified = || fs::metadata(&cli_log).and_then(|m| m.modified()).ok();
         let previous = modified();
         let previous_logs = crashes::before_launch(&self.folder);
+        ensure!(!stopped.load(Ordering::Acquire), "Запуск отменён");
         let mut client = cmd
             .spawn()
             .with_context(|| format!("Не удалось запустить {client_name}"))?;
@@ -269,6 +277,19 @@ impl Profile {
         let mut visible_since = None;
         let mut appeared = false;
         loop {
+            if stopped.load(Ordering::Acquire) {
+                // Stop our helper first, then catch a child created since the last poll.
+                if client.kill().is_ok() {
+                    let _ = client.wait();
+                }
+                if game.is_none() {
+                    game = find_game(Some(client.id()), path)?;
+                }
+                if let Some((pid, handle)) = game {
+                    Game { pid, handle }.stop(&AtomicBool::new(false))?;
+                }
+                bail!("Запуск отменён");
+            }
             if game.is_none() {
                 if let Some((pid, handle)) = find_game(Some(client.id()), path)? {
                     log(home, format_args!("gta_sa.exe PID {pid}"));
@@ -330,7 +351,8 @@ impl Profile {
                         let stable = visible_since.get_or_insert_with(Instant::now).elapsed();
                         if success.is_some() && stable >= Duration::from_millis(500) {
                             log(home, "Игра готова");
-                            return Ok(());
+                            let (pid, handle) = game.unwrap();
+                            return Ok((Game { pid, handle }, previous_logs));
                         }
                     }
                     Ok(_) => visible_since = None,
@@ -830,7 +852,14 @@ fn slow_game_window() -> Result<()> {
         .env("SFRP_TEST_CLI", "1")
         .stdout(Stdio::null());
     let start = Instant::now();
-    Profile::default().wait_for_game(&dir, &|_, _| {}, &exe.canonicalize()?, &mut cmd, "test")?;
+    Profile::default().wait_for_game(
+        &dir,
+        &|_, _| {},
+        &exe.canonicalize()?,
+        &mut cmd,
+        "test",
+        &AtomicBool::new(false),
+    )?;
     println!("Window confirmed after {:?}", start.elapsed());
     assert!(start.elapsed() >= Duration::from_millis(6500));
     let game = Game::running(&dir)?.context("game missing")?;

@@ -2,11 +2,9 @@
 use anyhow::{ensure, Context, Result};
 use reqwest::blocking::Client;
 use std::{io::Read, net::ToSocketAddrs, time::Duration};
-
 pub const SERVER: &str = "play.bw-p.net:7777";
 pub const OLD_SERVER: &str = "play.sf-rp.com:7777";
 pub const SITE: &str = "https://bw-p.net/";
-pub const OLD_SITE: &str = "https://sf-rp.com/";
 pub const LABEL: &str = "bw-p.net";
 pub const FORUM: &str = "https://f.bw-p.net/";
 pub const CABINET: &str = "https://bw-p.net/cabinet";
@@ -14,22 +12,18 @@ pub const EVENTS: &str = "https://api.bw-p.net/launcher/events";
 pub const VK: &str = "https://vk.ru/brentwood_official";
 pub const CHANNEL: &str = "https://t.me/brentwood_official";
 pub const SUBMIT: &str = "https://t.me/brentwood_official?direct";
-pub const OLD_CHANNEL: &str = "https://t.me/sfrp_official";
 pub const TELEGRAM: &str = "https://t.me/s/brentwood_official";
-pub const OLD_TELEGRAM: &str = "https://t.me/s/sfrp_official";
 pub const HANDLE: &str = "@brentwood_official";
 pub const OMP: &str =
     "https://github.com/openmultiplayer/launcher/releases/download/v1.7.0/omp-launcher.exe";
 pub const SAMP: &str = "https://github.com/RinatNamazov/SampConsoleLauncher/releases/download/v1.1.0/samp_launcher.zip";
 const DL: &str = "https://dl.bw-p.net/";
+/// The master script updates itself in game from the same branch.
+pub const SCRIPT: &str = "https://raw.githubusercontent.com/timmylich/master-script/main/";
 pub const QUICK: Duration = Duration::from_secs(2);
 
 pub fn download(path: &str) -> String {
     format!("{DL}{path}")
-}
-
-pub fn post(brentwood: bool, id: u64) -> String {
-    format!("{}/{id}", if brentwood { CHANNEL } else { OLD_CHANNEL })
 }
 
 pub fn telegram_image(url: &str) -> bool {
@@ -38,12 +32,9 @@ pub fn telegram_image(url: &str) -> bool {
     })
 }
 
-pub fn site_image(url: &str) -> Option<String> {
-    let path = url
-        .strip_prefix(OLD_SITE)
-        .or_else(|| url.strip_prefix(SITE))?;
-    path.starts_with("storage/info-cards/")
-        .then(|| format!("{SITE}{path}"))
+pub fn site_image(url: &str) -> bool {
+    url.strip_prefix(SITE)
+        .is_some_and(|path| path.starts_with("storage/info-cards/"))
 }
 
 pub fn legacy(url: &str) -> Option<String> {

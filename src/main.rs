@@ -29,7 +29,13 @@ use std::{
     time::{Duration, Instant},
 };
 
+struct LaunchContext {
+    password: String,
+    previous: Vec<crashes::LogEnd>,
+}
+
 enum Message {
+    Started(launch::Game, LaunchContext),
     Crash(PathBuf, String, Vec<crashes::Report>),
     Feed(feed::Feed),
     Update(String, Vec<String>),
@@ -43,10 +49,52 @@ enum Page {
     News,
     Settings,
 }
+fn load_profile(home: &std::path::Path) -> std::io::Result<Option<Profile>> {
+    let path = home.join("profile.json");
+    match fs::read(&path) {
+        Ok(bytes) => {
+            if let Ok(profile) = serde_json::from_slice(&bytes) {
+                return Ok(Some(profile));
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            if matches!(path.symlink_metadata(), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+            {
+                return Ok(None);
+            }
+        }
+        // The file may be fine and only locked: keep it and save nothing in this session.
+        Err(e) => return Err(e),
+    }
+    if !path.symlink_metadata()?.is_file() {
+        return Err(std::io::Error::other("Проверьте profile.json"));
+    }
+    fs::rename(&path, home.join("profile.json.bad"))?;
+    Ok(None)
+}
+
+#[test]
+fn preserve_invalid_profile() -> Result<()> {
+    let home = std::env::temp_dir().join(format!("sfrp-bad-profile-{}", std::process::id()));
+    fs::create_dir(&home)?;
+    assert!(load_profile(&home)?.is_none());
+    let path = home.join("profile.json");
+    fs::write(&path, b"{")?;
+    assert!(load_profile(&home)?.is_none() && !path.exists());
+    fs::write(&path, b"broken")?;
+    assert!(load_profile(&home)?.is_none() && !path.exists());
+    assert_eq!(fs::read(home.join("profile.json.bad"))?, b"broken");
+    fs::create_dir(&path)?;
+    assert!(load_profile(&home).is_err() && path.is_dir());
+    fs::remove_dir_all(home)?;
+    Ok(())
+}
+
 struct Launcher {
     home: PathBuf,
     exe: PathBuf,
     profile: Profile,
+    profile_readonly: bool,
     files: Files,
     editor: Option<Editor>,
     page: Page,
@@ -78,6 +126,7 @@ struct Launcher {
     busy: bool,
     switching: bool,
     running: Option<launch::Game>,
+    launch_context: Option<LaunchContext>,
     game_check: Instant,
     game_visible: bool,
     stopped: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -98,9 +147,9 @@ impl Launcher {
         }
         #[cfg(windows)]
         shell::refresh(&home, &exe);
-        let saved: Option<Profile> = fs::read(home.join("profile.json"))
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok());
+        let saved = load_profile(&home);
+        let profile_readonly = saved.is_err();
+        let saved = saved.unwrap_or_default();
         // A new player has nothing to compare with.
         let notes = saved.as_ref().map_or(vec![], |p| changes::since(&p.seen));
         let mut profile = saved.unwrap_or_else(|| Profile {
@@ -116,6 +165,18 @@ impl Launcher {
         if profile.nicks.is_empty() {
             profile.remember_nick();
         }
+        let pending = install::Job::pending(&home).filter(|job| {
+            if !job.completed() {
+                return true;
+            }
+            profile.folder = job.dest.clone();
+            profile.standard = true;
+            if let Err(e) = job.finalize(&home) {
+                update_error
+                    .get_or_insert_with(|| format!("Сборка установлена. Ошибка очистки: {e}"));
+            }
+            false
+        });
         let (tx, rx) = mpsc::channel();
         let files = Files::scan(&profile.folder);
         let build_update = profile.standard && download::newer_build(&profile.folder);
@@ -139,7 +200,6 @@ impl Launcher {
         });
         let missing =
             !profile.folder.as_os_str().is_empty() && game::check(&profile.folder).is_err();
-        let pending = install::Job::pending(&home);
         let progress = pending
             .as_ref()
             .map_or(0., |job| job.saved() as f32 / install::asset().size as f32);
@@ -151,16 +211,19 @@ impl Launcher {
             exe,
             available: !missing && !profile.folder.as_os_str().is_empty(),
             profile,
+            profile_readonly,
             files,
             editor: None,
             page: Page::Home,
             dialog: pending
                 .map(|job| screens::Dialog::Transfer(install::Transfer::new(job)))
                 .or_else(|| {
-                    (!notes.is_empty()).then_some(screens::Dialog::Changes {
-                        update: None,
-                        notes,
-                    })
+                    (!notes.is_empty()).then_some(screens::Dialog::Changes(
+                        changes::View::Release {
+                            update: None,
+                            notes,
+                        },
+                    ))
                 }),
             closing: false,
             quit_after_pause: false,
@@ -191,6 +254,7 @@ impl Launcher {
             busy: false,
             switching: false,
             running: None,
+            launch_context: None,
             game_check: Instant::now(),
             game_visible: false,
             stopped: Default::default(),
@@ -209,6 +273,11 @@ impl Launcher {
         }
     }
     fn store(&mut self) {
+        if self.profile_readonly {
+            self.failed = true;
+            self.status = "Не удалось прочитать profile.json. Настройки не сохраняются".into();
+            return;
+        }
         if let Err(e) = serde_json::to_vec_pretty(&self.profile)
             .map_err(std::io::Error::other)
             .and_then(|bytes| {
@@ -228,13 +297,23 @@ impl Launcher {
             self.status = e.to_string();
             return;
         }
-        self.files = Files::scan(&p);
-        self.running = None;
-        self.game_visible = false;
+        let same = p.canonicalize().is_ok_and(|path| {
+            self.profile
+                .folder
+                .canonicalize()
+                .is_ok_and(|old| old == path)
+        });
+        if !same {
+            self.running = None;
+            self.launch_context = None;
+            self.memory = None;
+            self.game_visible = false;
+            self.profile.folder = p;
+        }
         self.game_check = Instant::now();
-        self.profile.folder = p;
-        self.profile.standard = standard;
-        self.build_update = standard && download::newer_build(&self.profile.folder);
+        self.files = Files::scan(&self.profile.folder);
+        self.profile.standard = standard || (same && self.profile.standard);
+        self.build_update = self.profile.standard && download::newer_build(&self.profile.folder);
         self.available = true;
         self.editor = None;
         self.config_list = false;
@@ -347,10 +426,10 @@ impl eframe::App for Launcher {
                 Message::Update(version, notes) => {
                     if self.dialog.is_none() && self.running.is_none() && !self.launching {
                         self.closing = false;
-                        self.dialog = Some(screens::Dialog::Changes {
+                        self.dialog = Some(screens::Dialog::Changes(changes::View::Release {
                             update: Some(version.clone()),
                             notes: notes.clone(),
-                        });
+                        }));
                     } else if !self.busy && self.status.is_empty() {
                         self.status = format!("Доступна версия {version} · Настройки → Лаунчер");
                     }
@@ -374,16 +453,21 @@ impl eframe::App for Launcher {
                     self.status = s;
                     self.progress = v
                 }
-                Message::Done(result) => {
+                Message::Started(game, context) => {
+                    self.running = Some(game);
+                    self.launch_context = Some(context);
+                }
+                Message::Done(mut result) => {
                     self.busy = false;
                     let launched = std::mem::take(&mut self.launching);
-                    if launched
-                        && (result.is_err()
-                            || self.stopped.load(std::sync::atomic::Ordering::Acquire))
-                        && self.running.as_ref().is_some_and(launch::Game::exited)
-                    {
-                        self.running = None;
-                        self.memory = None;
+                    if launched && self.stopped.load(std::sync::atomic::Ordering::Acquire) {
+                        // Stop can arrive between the worker's final poll and this handoff.
+                        #[cfg(windows)]
+                        if let Some(game) = self.running.take() {
+                            let _ = game.stop(&self.stopped);
+                            self.launch_context = None;
+                        }
+                        result = Ok(("Запуск отменён".into(), None));
                     }
                     self.crashes = crashes::list(&self.home);
                     if std::mem::take(&mut self.switching)
@@ -395,8 +479,10 @@ impl eframe::App for Launcher {
                     self.available = !self.profile.folder.as_os_str().is_empty()
                         && game::check(&self.profile.folder).is_ok();
                     if let Some(screens::Dialog::Transfer(t)) = &self.dialog {
-                        if result.is_ok() {
-                            let _ = t.job.finish(&self.home, true);
+                        if let Ok((message, _)) = &mut result {
+                            if let Err(e) = t.job.finalize(&self.home) {
+                                message.push_str(&format!(". Ошибка очистки: {e}"));
+                            }
                             self.dialog = None;
                         } else {
                             self.progress = t.job.saved() as f32 / install::asset().size as f32;
@@ -425,7 +511,7 @@ impl eframe::App for Launcher {
                 }
             }
         }
-        if self.available {
+        if self.available && !self.launching {
             if Instant::now() >= self.game_check {
                 self.game_check = Instant::now() + Duration::from_secs(1);
                 if self.running.as_ref().is_none_or(launch::Game::exited) {
@@ -433,30 +519,31 @@ impl eframe::App for Launcher {
                         self.closing = true;
                     }
                     let played = self.running.take();
+                    let context = self.launch_context.take();
                     self.running = launch::Game::running(&self.profile.folder).unwrap_or_default();
                     self.game_visible = false;
                     if let Some(game) = played.filter(|_| self.running.is_none()) {
-                        let exit = game.exit(self.memory.take());
-                        // The launch worker owns startup failures, including trial runs.
-                        if !self.launching {
-                            let (home, profile, tx, ctx) = (
-                                self.home.clone(),
-                                self.profile.clone(),
-                                self.tx.clone(),
-                                ctx.clone(),
-                            );
-                            thread::spawn(move || {
-                                if let Ok(Some(d)) = crashes::save(&home, &profile, &exit, "", None)
-                                {
-                                    let _ = tx.send(Message::Crash(
-                                        profile.folder,
-                                        d.diagnosis.message(),
-                                        crashes::list(&home),
-                                    ));
-                                    ctx.request_repaint();
-                                }
-                            });
+                        let mut exit = game.exit(self.memory.take());
+                        let (home, mut profile, tx, ctx) = (
+                            self.home.clone(),
+                            self.profile.clone(),
+                            self.tx.clone(),
+                            ctx.clone(),
+                        );
+                        if let Some(context) = context {
+                            profile.password = context.password;
+                            exit.previous = context.previous;
                         }
+                        thread::spawn(move || {
+                            if let Ok(Some(d)) = crashes::save(&home, &profile, &exit, "", None) {
+                                let _ = tx.send(Message::Crash(
+                                    profile.folder,
+                                    d.diagnosis.message(),
+                                    crashes::list(&home),
+                                ));
+                                ctx.request_repaint();
+                            }
+                        });
                         self.next_loading_screen();
                     }
                 }

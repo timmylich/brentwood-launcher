@@ -72,8 +72,8 @@ impl Profile {
         &self,
         home: &Path,
         progress: &download::Progress,
-        stopped: &AtomicBool,
-    ) -> Result<String> {
+        control: &crate::install::Control,
+    ) -> Result<(String, Game, Vec<crate::crashes::LogEnd>)> {
         let nick = self.player_name()?;
         let (host, port) = game::server_parts(&self.server)?;
         self.verify(progress).map_err(|e| {
@@ -85,7 +85,7 @@ impl Profile {
         if Self::needs_samp_cli(nick) {
             command
                 .current_dir(&folder)
-                .arg(download::samp_cli(home, progress)?)
+                .arg(download::samp_cli(home, progress, control)?)
                 .args([
                     "--host",
                     &ip,
@@ -102,7 +102,7 @@ impl Profile {
         } else {
             command
                 .current_dir(home)
-                .arg(download::omp(home, progress)?)
+                .arg(download::omp(home, progress, control)?)
                 .args([
                     "--no-omp",
                     "--host",
@@ -120,15 +120,25 @@ impl Profile {
         }
         ensure!(Game::running(&folder)?.is_none(), "GTA SA уже работает");
         progress("Запускаем GTA SA через Wine", 0.);
+        let previous = crate::crashes::before_launch(&self.folder);
+        control.check()?;
         let mut child = command.spawn().context("Ошибка запуска Wine / Proton")?;
         let start = Instant::now();
         let mut exited = None;
         loop {
-            if stopped.load(Ordering::Acquire) || Game::running(&folder)?.is_some() {
+            if control.stop.load(Ordering::Acquire) {
+                // Wine does not prove parentage of a mapped GTA process.
+                let _ = child.kill();
                 thread::spawn(move || {
                     let _ = child.wait();
                 });
-                return Ok(String::new());
+                anyhow::bail!("Запуск отменён");
+            }
+            if let Some(game) = Game::running(&folder)? {
+                thread::spawn(move || {
+                    let _ = child.wait();
+                });
+                return Ok((String::new(), game, previous));
             }
             if exited.is_none() {
                 if let Some(status) = child.try_wait()? {
@@ -226,6 +236,7 @@ impl Game {
     }
     pub fn exit(&self, memory: Option<u64>) -> crate::crashes::Exit {
         crate::crashes::Exit {
+            previous: Vec::new(),
             code: None,
             window: None,
             started: self.started,

@@ -290,13 +290,18 @@ pub(crate) fn backup_path(path: &Path) -> PathBuf {
 
 pub(crate) fn save(path: &Path, data: &[u8]) -> Result<()> {
     use std::io::Write;
-    if path.exists() {
-        let backup = backup_path(path);
-        if !backup.exists() {
-            fs::copy(path, backup)?;
+    let tmp = path.with_file_name(format!(".sfrp-{}.tmp", std::process::id()));
+    let backup = backup_path(path);
+    if path.try_exists()? && !backup.try_exists()? {
+        let mut original = fs::File::open(path)?;
+        let mut copy = fs::File::create_new(&tmp)?;
+        let result = std::io::copy(&mut original, &mut copy).and_then(|_| copy.sync_all());
+        drop(copy);
+        if let Err(e) = result.and_then(|_| crate::shell::move_new(&tmp, &backup)) {
+            let _ = fs::remove_file(&tmp);
+            return Err(e.into());
         }
     }
-    let tmp = path.with_file_name(format!(".sfrp-{}.tmp", std::process::id()));
     let mut f = fs::File::create_new(&tmp)?;
     let result = f.write_all(data).and_then(|_| f.sync_all());
     drop(f);
@@ -467,6 +472,7 @@ pub struct Editor {
     pub raw: bool,
     pub path: PathBuf,
     pub text: String,
+    saved: String,
     original: Vec<u8>,
     legacy: bool,
     crlf: bool,
@@ -485,13 +491,15 @@ impl Editor {
             String::from_utf8(original.clone())?
         };
         let crlf = text.contains("\r\n");
+        let text = text.replace("\r\n", "\n");
         Ok(Self {
             raw: !path
                 .extension()
                 .is_some_and(|s| s.eq_ignore_ascii_case("ini"))
                 || !text.contains('='),
             path,
-            text: text.replace("\r\n", "\n"),
+            saved: text.clone(),
+            text,
             original,
             legacy,
             crlf,
@@ -556,6 +564,13 @@ impl Editor {
             self.text.replace_range(range, &value)
         }
     }
+    pub fn ensure_saved(editor: Option<&Self>) -> Result<()> {
+        ensure!(
+            editor.is_none_or(|e| e.text == e.saved),
+            "Сначала сохраните файл или закройте редактор"
+        );
+        Ok(())
+    }
     pub fn write(&mut self) -> Result<()> {
         ensure!(
             fs::read(&self.path)? == self.original,
@@ -582,8 +597,41 @@ impl Editor {
         };
         save(&self.path, &bytes)?;
         self.original = bytes;
+        self.saved.clone_from(&self.text);
         Ok(())
     }
+}
+
+#[test]
+fn editor_protects_unsaved_text() -> Result<()> {
+    let dir = std::env::temp_dir().join(format!("sfrp-editor-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let path = dir.join("draft.ini");
+    fs::write(&path, b";\xef\xf0\r\nx=1\r\n")?;
+    let mut editor = Editor::open(path)?;
+    Editor::ensure_saved(Some(&editor))?;
+    editor.text.push_str("y=2\n");
+    assert!(Editor::ensure_saved(Some(&editor)).is_err());
+    editor.write()?;
+    Editor::ensure_saved(Some(&editor))?;
+    editor.write()?;
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn backup_is_published_once() -> Result<()> {
+    let dir = std::env::temp_dir().join(format!("sfrp-backup-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    let path = dir.join("a.ini");
+    fs::write(&path, b"original")?;
+    save(&path, b"first")?;
+    save(&path, b"second")?;
+    assert_eq!(fs::read(backup_path(&path))?, b"original");
+    assert_eq!(fs::read(&path)?, b"second");
+    assert_eq!(fs::read_dir(&dir)?.count(), 2);
+    fs::remove_dir_all(dir)?;
+    Ok(())
 }
 
 #[test]

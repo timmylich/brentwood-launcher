@@ -1,3 +1,4 @@
+use crate::shell::move_new;
 use anyhow::{ensure, Result};
 use std::{
     fs,
@@ -26,26 +27,6 @@ pub fn path() -> Option<PathBuf> {
     let dir = PathBuf::from(std::ffi::OsString::from_wide(&buf[..end]));
     dir.is_absolute()
         .then(|| dir.join("GTA San Andreas User Files/gta_sa.set"))
-}
-
-fn move_new(from: &Path, to: &Path) -> Result<()> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::ffi::OsStrExt;
-        extern "system" {
-            fn MoveFileExW(from: *const u16, to: *const u16, flags: u32) -> i32;
-        }
-        let wide = |p: &Path| p.as_os_str().encode_wide().chain([0]).collect::<Vec<_>>();
-        if unsafe { MoveFileExW(wide(from).as_ptr(), wide(to).as_ptr(), 8) } == 0 {
-            return Err(std::io::Error::last_os_error().into());
-        }
-    }
-    #[cfg(not(windows))]
-    {
-        ensure!(!to.try_exists()?);
-        fs::rename(from, to)?;
-    }
-    Ok(())
 }
 
 fn pending(file: &Path) -> PathBuf {
@@ -89,7 +70,8 @@ pub fn recover(file: &Path) -> Result<()> {
         );
         archive(file, file, "trial")?;
     }
-    move_new(&saved, file)
+    move_new(&saved, file)?;
+    Ok(())
 }
 
 pub fn keep(file: &Path) -> Result<PathBuf> {

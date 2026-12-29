@@ -108,7 +108,16 @@ fn reset_button(ui: &Ui, center: Pos2, id: Id) -> bool {
     .clicked()
 }
 
-fn parameter(ui: &mut Ui, option: &mut ini::Parameter, index: usize) -> Option<anyhow::Result<()>> {
+fn parameter(
+    ui: &mut Ui,
+    option: &mut ini::Parameter,
+    index: usize,
+    root: &std::path::Path,
+) -> Option<anyhow::Result<()>> {
+    let enabled = ui.is_enabled();
+    let save = |option: &mut ini::Parameter| {
+        enabled.then(|| crate::bonus::closed(root).and_then(|_| option.save()))
+    };
     let id = ui.make_persistent_id((&option.path, index));
     if option.commented {
         let r = space(ui, 48.);
@@ -139,7 +148,9 @@ fn parameter(ui: &mut Ui, option: &mut ini::Parameter, index: usize) -> Option<a
     let flag = matches!(option.value, ini::Value::Flag(_));
     let reset = row.right_center() - vec2(if flag { 82. } else { 146. }, 0.);
     if option.changed() && reset_button(ui, reset, id) {
-        return Some(ini::reset(std::slice::from_mut(option)));
+        return Some(
+            crate::bonus::closed(root).and_then(|_| ini::reset(std::slice::from_mut(option))),
+        );
     }
     let label = &option.label;
     let bounds = option.number();
@@ -148,7 +159,7 @@ fn parameter(ui: &mut Ui, option: &mut ini::Parameter, index: usize) -> Option<a
         let mut child = ui.new_child(UiBuilder::new().max_rect(row).id_salt(id));
         if toggle(&mut child, label, *active) {
             *active = !*active;
-            return Some(option.save());
+            return save(option);
         }
         return None;
     }
@@ -188,8 +199,10 @@ fn parameter(ui: &mut Ui, option: &mut ini::Parameter, index: usize) -> Option<a
             *color = hsv.to_srgba_unmultiplied();
             ui.data_mut(|d| d.insert_temp(id, hsv));
         }
-        return (option.pending() && !ui.input(|i| i.pointer.primary_down()))
-            .then(|| option.save());
+        if option.pending() && !ui.input(|i| i.pointer.primary_down()) {
+            return save(option);
+        }
+        return None;
     }
     let ini::Value::Number(value) = &mut option.value else {
         unreachable!()
@@ -209,7 +222,7 @@ fn parameter(ui: &mut Ui, option: &mut ini::Parameter, index: usize) -> Option<a
                     ui.selectable_value(value, n as f64, name(n));
                 }
             });
-        return (*value != before).then(|| option.save());
+        return if *value != before { save(option) } else { None };
     }
     field.style_mut().drag_value_text_style = TextStyle::Button;
     number_field(&mut field);
@@ -226,7 +239,10 @@ fn parameter(ui: &mut Ui, option: &mut ini::Parameter, index: usize) -> Option<a
             bounds.min, bounds.max
         ));
     // Commit once per drag, or when a typed edit is accepted.
-    (response.drag_stopped() || (*value != before && !response.dragged())).then(|| option.save())
+    if response.drag_stopped() || (*value != before && !response.dragged()) {
+        return save(option);
+    }
+    None
 }
 
 fn package(ui: &mut Ui, config: &Config, name: &str) -> Option<anyhow::Result<()>> {
@@ -321,7 +337,18 @@ fn note(ui: &mut Ui, art: &Art, label: &str) {
 }
 
 impl Launcher {
+    fn can_change_folder(&mut self) -> bool {
+        if let Err(e) = Editor::ensure_saved(self.editor.as_ref()) {
+            self.failed = true;
+            self.status = e.to_string();
+            return false;
+        }
+        true
+    }
     pub fn pick_folder(&mut self) {
+        if !self.can_change_folder() {
+            return;
+        }
         if let Some(p) = rfd::FileDialog::new()
             .set_title("Папка с gta_sa.exe и samp.dll")
             .pick_folder()
@@ -332,6 +359,9 @@ impl Launcher {
         }
     }
     pub fn download_game(&mut self) {
+        if !self.can_change_folder() {
+            return;
+        }
         let path = self.home.join("GTA_CORP");
         self.dialog = Some(crate::screens::Dialog::Destination(
             crate::install::Destination::new(path),
@@ -448,6 +478,7 @@ impl Launcher {
 
     pub fn settings(&mut self, ui: &mut Ui) {
         let ready = !self.profile.folder.as_os_str().is_empty();
+        let playing = self.running.is_some() || self.launching;
         match self.section {
             Section::Bonus => self.bonuses(ui),
             Section::Talk => self.talk(ui),
@@ -489,7 +520,7 @@ impl Launcher {
                         } else {
                             "Стандартная сборка"
                         },
-                        "Скачать 0,96 ГБ  ·  Нужно 3,2 ГБ свободного места",
+                        "Скачать 0,63 ГБ  ·  Нужно 2,9 ГБ свободного места",
                     )
                     .clicked()
                     {
@@ -497,6 +528,14 @@ impl Launcher {
                     }
                     if ready && !self.profile.folder.join("moonloader/sfrp.lua").exists() {
                         divider(ui);
+                        if playing {
+                            note(
+                                ui,
+                                &self.art,
+                                "Чтобы установить мастер-скрипт, закройте игру.",
+                            );
+                            ui.disable();
+                        }
                         if row(
                             ui,
                             &self.art,
@@ -506,7 +545,8 @@ impl Launcher {
                         )
                         .clicked()
                         {
-                            let result = game::install(&self.profile.folder);
+                            let result = crate::bonus::closed(&self.profile.folder)
+                                .and_then(|_| game::install(&self.profile.folder));
                             self.failed = result.is_err();
                             self.status = match result {
                                 Ok(()) => {
@@ -531,7 +571,16 @@ impl Launcher {
                 }
             }
             Section::Ini => {
-                note(ui, &self.art, "Закройте игру. Потяните число или нажмите для ввода. Изменения сохраняются сразу, оригиналы — в копиях .sfrp.bak.");
+                if playing {
+                    note(
+                        ui,
+                        &self.art,
+                        "Чтобы изменить параметры модов, закройте игру.",
+                    );
+                    ui.disable();
+                } else {
+                    note(ui, &self.art, "Закройте игру. Потяните число или нажмите для ввода. Изменения сохраняются сразу, оригиналы — в копиях .sfrp.bak.");
+                }
                 for parameters in self.files.parameters.chunk_by_mut(|a, b| a.path == b.path) {
                     let path = parameters[0].path.clone();
                     let name = path
@@ -540,8 +589,9 @@ impl Launcher {
                         .to_string_lossy();
                     let editing = self.editor.as_ref().is_some_and(|e| e.path == path);
                     let changed = parameters.iter().any(ini::Parameter::changed);
-                    if ini_heading(ui, &name, !editing && changed) {
-                        let result = ini::reset(parameters);
+                    if ini_heading(ui, &name, !playing && !editing && changed) {
+                        let result = crate::bonus::closed(&self.profile.folder)
+                            .and_then(|_| ini::reset(parameters));
                         self.failed = result.is_err();
                         self.status = match result {
                             Ok(()) => format!("Восстановлены исходные значения · {name}"),
@@ -556,7 +606,7 @@ impl Launcher {
                             if i > 0 {
                                 divider(ui);
                             }
-                            if let Some(result) = parameter(ui, option, i) {
+                            if let Some(result) = parameter(ui, option, i, &self.profile.folder) {
                                 self.failed = result.is_err();
                                 self.status = match result {
                                     Ok(()) => format!("Сохранено · {}", option.label),
@@ -624,10 +674,12 @@ impl Launcher {
                     {
                         if let Some((version, notes)) = self.update.clone() {
                             self.closing = false;
-                            self.dialog = Some(crate::screens::Dialog::Changes {
-                                update: Some(version),
-                                notes,
-                            });
+                            self.dialog = Some(crate::screens::Dialog::Changes(
+                                crate::changes::View::Release {
+                                    update: Some(version),
+                                    notes,
+                                },
+                            ));
                         } else {
                             let tx = self.tx.clone();
                             self.start(ui, move |progress| {
@@ -648,16 +700,15 @@ impl Launcher {
                         ui,
                         &self.art,
                         &self.art.launcher_suggest,
-                        "Что нового",
-                        "Изменения в этой версии",
+                        "История изменений",
+                        "Все версии лаунчера",
                     )
                     .clicked()
                     {
                         self.closing = false;
-                        self.dialog = Some(crate::screens::Dialog::Changes {
-                            update: None,
-                            notes: crate::changes::latest(),
-                        });
+                        self.dialog = Some(crate::screens::Dialog::Changes(
+                            crate::changes::View::History,
+                        ));
                     }
                 })
             }
@@ -719,11 +770,11 @@ impl Launcher {
             }),
             Section::Config => {
                 let root = &self.profile.folder;
-                note(
-                    ui,
-                    &self.art,
-                    "Закройте игру перед изменениями. При первой записи создаётся копия .sfrp.bak.",
-                );
+                if playing {
+                    note(ui, &self.art, "Чтобы изменить конфигурацию, закройте игру.");
+                } else {
+                    note(ui, &self.art, "Закройте игру перед изменениями. При первой записи создаётся копия .sfrp.bak.");
+                }
                 group(ui, |ui| {
                     let selected = self.editor.as_ref().map(|e| {
                         e.path
@@ -772,7 +823,9 @@ impl Launcher {
                                         MUTED,
                                     );
                                     if hit(ui, r, path, 12).clicked() {
-                                        match Editor::open(path.clone()) {
+                                        match Editor::ensure_saved(self.editor.as_ref())
+                                            .and_then(|_| Editor::open(path.clone()))
+                                        {
                                             Ok(e) => {
                                                 self.editor = Some(e);
                                                 self.config_list = false;
@@ -834,6 +887,9 @@ impl Launcher {
                                     }
                                 });
                             ui.add_space(12.);
+                            if playing {
+                                ui.disable();
+                            }
                             let r = space(ui, 52.);
                             let face = primary(ui, r, "save");
                             text(
@@ -845,7 +901,8 @@ impl Launcher {
                                 ON_ACCENT,
                             );
                             if press(ui, r, "save", 12).clicked() {
-                                let result = editor.write();
+                                let result =
+                                    crate::bonus::closed(root).and_then(|_| editor.write());
                                 if result.is_ok() {
                                     self.files = Files::scan(root);
                                 }
@@ -1494,7 +1551,11 @@ impl Launcher {
                             }
                             for (i, opt) in opts.iter_mut().enumerate() {
                                 divider(ui);
-                                if let Some(result) = parameter(ui, opt, i) {
+                                if let Some(result) = parameter(ui, opt, i, root) {
+                                    if result.is_ok() && self.files.configs.contains(&opt.path) {
+                                        self.files.parameters.retain(|p| p.path != opt.path);
+                                        self.files.parameters.extend(ini::read(&opt.path));
+                                    }
                                     self.failed = result.is_err();
                                     self.status = result.map_or_else(
                                         |e| format!("{e:#}"),

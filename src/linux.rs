@@ -19,7 +19,7 @@ pub fn busy(e: &io::Error) -> bool {
 }
 
 // Plain rename would replace an empty folder created during extraction.
-pub fn install_dir(stage: &Path, dest: &Path) -> io::Result<()> {
+pub fn move_new(stage: &Path, dest: &Path) -> io::Result<()> {
     use std::ffi::{c_char, CString};
     use std::os::unix::ffi::OsStrExt;
     extern "C" {

@@ -1,3 +1,4 @@
+use crate::game::script_version;
 use crate::hosts;
 use crate::install::{Control, Job};
 use anyhow::{bail, ensure, Context, Result};
@@ -40,16 +41,14 @@ fn valid(path: &Path, a: &Asset) -> Result<bool> {
     }
     Ok(fingerprint(path)? == a.sha256)
 }
-pub fn fetch(a: &Asset, path: &Path, progress: &Progress) -> Result<()> {
-    fetch_with(client, a, path, progress)
-}
-
 pub(crate) fn fetch_with(
     http: fn() -> Result<Client>,
     a: &Asset,
     path: &Path,
     progress: &Progress,
+    control: &Control,
 ) -> Result<()> {
+    control.check()?;
     progress("Проверяем файлы", 0.);
     if valid(path, a)? {
         return Ok(());
@@ -63,12 +62,19 @@ pub(crate) fn fetch_with(
     if pos >= a.size {
         pos = 0;
     }
-    transfer(&http()?, a, &part, pos, progress)?;
+    transfer(&http()?, a, &part, pos, progress, control)?;
     fs::rename(part, path)?;
     Ok(())
 }
 
-fn transfer(client: &Client, a: &Asset, part: &Path, pos: u64, progress: &Progress) -> Result<()> {
+fn transfer(
+    client: &Client,
+    a: &Asset,
+    part: &Path,
+    pos: u64,
+    progress: &Progress,
+    control: &Control,
+) -> Result<()> {
     let mut file = OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -76,7 +82,7 @@ fn transfer(client: &Client, a: &Asset, part: &Path, pos: u64, progress: &Progre
         .write(true)
         .open(part)?;
     crate::install::identity(&file)?;
-    receive(client, a, &mut file, pos, progress, &Control::default())
+    receive(client, a, &mut file, pos, progress, control)
 }
 
 fn response(
@@ -272,21 +278,29 @@ pub fn game(job: &Job, progress: &Progress, control: &Control) -> Result<PathBuf
     control
         .extracting
         .store(true, std::sync::atomic::Ordering::Release);
-    extract(file, &job.dest, &a.sha256, progress, control)
+    extract(file, job, &a.sha256, progress, control)
 }
 
 fn extract(
     file: File,
-    dest: &Path,
+    job: &Job,
     sha256: &str,
     progress: &Progress,
     control: &Control,
 ) -> Result<PathBuf> {
+    let dest = &job.dest;
     ensure!(!dest.try_exists()?, "Папка уже существует");
     let mut archive = zip::ZipArchive::new(file)?;
-    let stage = dest.with_file_name(format!(".sfrp-{}", std::process::id()));
-    fs::create_dir(&stage)?;
-    let mut created = Vec::new();
+    let (stage, mut log) = job.start_stage()?;
+    let mut record = |path: &Path, file: Option<&File>| -> Result<()> {
+        let name = path
+            .strip_prefix(&stage)?
+            .to_string_lossy()
+            .replace('\\', "/");
+        let id = file.map(crate::install::identity).transpose()?;
+        writeln!(log, "{}", serde_json::to_string(&(name, id))?)?;
+        Ok(())
+    };
     let mut dirs = std::collections::BTreeSet::new();
     let result = (|| -> Result<()> {
         let mut buf = vec![0; 256 * 1024];
@@ -305,6 +319,7 @@ fn extract(
                 dir.push(component);
                 if !dirs.contains(&dir) {
                     fs::create_dir(&dir)?;
+                    record(&dir, None)?;
                     dirs.insert(dir.clone());
                 }
             }
@@ -312,7 +327,7 @@ fn extract(
                 continue;
             }
             let mut file = File::create_new(&out)?;
-            created.push((out, crate::install::identity(&file)?));
+            record(&out, Some(&file))?;
             loop {
                 control.check()?;
                 let n = item.read(&mut buf)?;
@@ -330,7 +345,7 @@ fn extract(
         .verify(progress)?;
         let marker = stage.join(".sfrp-build");
         let mut file = File::create_new(&marker)?;
-        created.push((marker, crate::install::identity(&file)?));
+        record(&marker, Some(&file))?;
         file.write_all(sha256.as_bytes())?;
         drop(file);
         control.check()?;
@@ -338,24 +353,11 @@ fn extract(
         #[cfg(windows)]
         fs::rename(&stage, dest)?;
         #[cfg(target_os = "linux")]
-        crate::shell::install_dir(&stage, dest)?;
+        crate::shell::move_new(&stage, dest)?;
         Ok(())
     })();
-    if result.is_err() {
-        // Never recursively delete a tree into which another program may have written.
-        for (path, id) in created {
-            if path.symlink_metadata().is_ok_and(|m| m.is_file())
-                && File::open(&path)
-                    .is_ok_and(|f| crate::install::identity(&f).is_ok_and(|i| i == id))
-            {
-                let _ = fs::remove_file(path);
-            }
-        }
-        for dir in dirs.into_iter().rev() {
-            let _ = fs::remove_dir(dir);
-        }
-        let _ = fs::remove_dir(&stage);
-    }
+    drop(log);
+    let _ = job.clean_stage();
     result?;
     Ok(dest.to_owned())
 }
@@ -366,23 +368,79 @@ pub fn newer_build(folder: &Path) -> bool {
         "892db85c244af361f55cc41a4b16afe5e238d35be953130f98abbbd0ac706192".into()
     });
     let pinned: Asset = serde_json::from_str(include_str!("../assets/game.json")).unwrap();
-    id.trim() != pinned.sha256
+    // The same build in the Deflate archive of 1.1.0-1.1.2, nothing to download again.
+    let repacked = "6de811870c91f9e475f8bc6f992605e334d82d6a2256a9144489e9ff34d87e6c";
+    id.trim() != pinned.sha256 && id.trim() != repacked
 }
 
-pub fn omp(home: &Path, progress: &Progress) -> Result<PathBuf> {
+fn small(url: &str, timeout: Duration) -> Result<Vec<u8>> {
+    let response = hosts::direct()?.get(url).timeout(timeout).send()?;
+    hosts::binary(&response)?;
+    let mut data = Vec::new();
+    response.take(5_000_001).read_to_end(&mut data)?;
+    ensure!(data.len() <= 5_000_000, "Слишком большой файл");
+    Ok(data)
+}
+
+fn script_from_github(current: &semver::Version) -> Result<Option<Vec<u8>>> {
+    let version = small(
+        &format!("{}version.txt", hosts::SCRIPT),
+        Duration::from_secs(3),
+    )?;
+    let latest = semver::Version::parse(std::str::from_utf8(&version)?.trim())?;
+    if latest <= *current {
+        return Ok(None);
+    }
+    let script = small(
+        &format!("{}sfrp.lua", hosts::SCRIPT),
+        Duration::from_secs(12),
+    )?;
+    ensure!(
+        script_version(&script).as_ref() == Some(&latest),
+        "В sfrp.lua другая версия"
+    );
+    Ok(Some(script))
+}
+
+fn script_from_archive(current: &semver::Version) -> Result<Option<Vec<u8>>> {
+    let archive = hosts::fallback(&hosts::download("master-script.zip"), small)?;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive))?;
+    let mut script = Vec::new();
+    zip.by_name("sfrp.lua")?
+        .take(5_000_000)
+        .read_to_end(&mut script)?;
+    let latest = script_version(&script).context("Нет версии в sfrp.lua")?;
+    Ok((latest > *current).then_some(script))
+}
+
+/// Replaces an outdated master script. Offline the installed one keeps working.
+pub fn refresh_script(root: &Path) -> Result<()> {
+    let path = root.join("moonloader/sfrp.lua");
+    // Never add the script to a build without it, or replace a foreign file.
+    let Some(current) = fs::read(&path).ok().as_deref().and_then(script_version) else {
+        return Ok(());
+    };
+    let script = script_from_github(&current).or_else(|_| script_from_archive(&current))?;
+    if let Some(script) = script {
+        crate::game::save(&path, &script)?;
+    }
+    Ok(())
+}
+
+pub fn omp(home: &Path, progress: &Progress, control: &Control) -> Result<PathBuf> {
     let exe = home.join("omp-launcher.exe");
     let launcher = Asset {
         url: hosts::OMP.into(),
         size: 8699120,
         sha256: "8a877b1062972bb28302f3354dbf4428779d593f56014e35928062becf430daa".into(),
     };
-    fetch(&launcher, &exe, progress)?;
+    fetch_with(client, &launcher, &exe, progress, control)?;
     Ok(exe)
 }
 
 // open.mp v1.7.0 rejects periods before creating the game. Keep its normal
 // path for other names, and pin both the compatibility archive and its EXE.
-pub fn samp_cli(home: &Path, progress: &Progress) -> Result<PathBuf> {
+pub fn samp_cli(home: &Path, progress: &Progress, control: &Control) -> Result<PathBuf> {
     let exe = home.join("samp_launcher.exe");
     let binary = Asset {
         url: String::new(),
@@ -396,7 +454,7 @@ pub fn samp_cli(home: &Path, progress: &Progress) -> Result<PathBuf> {
             size: 7207,
             sha256: "ec101999e5063a761e488591abd15a11f31ac133c52f09dd140fd66e60f65ba4".into(),
         };
-        fetch(&cli, &archive, progress)?;
+        fetch_with(client, &cli, &archive, progress, control)?;
         let mut zip = zip::ZipArchive::new(File::open(&archive)?)?;
         let mut item = zip.by_name("samp_launcher.exe")?;
         let tmp = exe.with_extension("tmp");
@@ -581,7 +639,7 @@ fn install_release(current: &Path, r: &Release, progress: &Progress) -> Result<(
         stage
     };
     let asset = r.asset();
-    fetch_with(update_client, &asset, &stage, progress).context(
+    fetch_with(update_client, &asset, &stage, progress, &Control::default()).context(
         "Не удалось загрузить обновление. Проверьте подключение и права записи в папку лаунчера",
     )?;
     // Deny writes and replacement from the final integrity check through CreateProcess.
@@ -741,6 +799,7 @@ mod tests {
         };
         let dir = std::env::temp_dir().join(format!("sfrp-fetch-{}", std::process::id()));
         fs::create_dir(&dir)?;
+        let control = Control::default();
         let file = dir.join("test.exe");
         let part = file.with_extension("part");
         let http = Client::builder()
@@ -797,18 +856,26 @@ mod tests {
         ] {
             fs::write(&part, prefix)?;
             assert_eq!(
-                transfer(&http, &asset, &part, prefix.len() as u64, &|_, _| {}).is_ok(),
+                transfer(
+                    &http,
+                    &asset,
+                    &part,
+                    prefix.len() as u64,
+                    &|_, _| {},
+                    &control
+                )
+                .is_ok(),
                 ok
             );
             assert_eq!(valid(&part, &asset)?, ok);
         }
-        assert!(transfer(&http, &asset, &part, 0, &|_, _| {}).is_err());
+        assert!(transfer(&http, &asset, &part, 0, &|_, _| {}, &control).is_err());
         assert_eq!(fs::read(&part)?, b"abc");
-        transfer(&http, &asset, &part, 3, &|_, _| {})?;
+        transfer(&http, &asset, &part, 3, &|_, _| {}, &control)?;
         assert!(valid(&part, &asset)?);
         server.join().unwrap()?;
         fs::write(&part, b"abcdef")?;
-        fetch(&asset, &file, &|_, _| {})?;
+        fetch_with(client, &asset, &file, &|_, _| {}, &control)?;
         assert!(valid(&file, &asset)? && !part.exists());
         fs::remove_dir_all(dir)?;
         Ok(())
@@ -820,16 +887,19 @@ mod tests {
         fs::create_dir(&root)?;
         let mut zip = zip::ZipWriter::new(File::create_new(root.join("test.zip"))?);
         for name in ["folder/first", "replace", "folder/second"] {
-            zip.start_file(name, zip::write::SimpleFileOptions::default())?;
+            let zstd = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Zstd);
+            zip.start_file(name, zstd)?;
             zip.write_all(b"data")?;
         }
         drop(zip.finish()?);
         let control = Control::default();
-        let stage = root.join(format!(".sfrp-{}", std::process::id()));
         let dest = root.join("game");
+        let job = Job::begin(&root, dest.clone())?;
+        let stage = job.part().with_extension("stage").join("game");
         let result = extract(
             File::open(root.join("test.zip"))?,
-            &dest,
+            &job,
             "ignored",
             &|_, p| {
                 if p > 0.5 {
@@ -841,9 +911,44 @@ mod tests {
             },
             &control,
         );
-        assert!(result.is_err() && !dest.exists() && !stage.join("folder").exists());
+        assert!(result.is_err() && !dest.exists() && !stage.exists());
+        // Set aside with the files that are not ours.
+        let stage = fs::read_dir(&root)?
+            .flatten()
+            .map(|e| e.path().join("game"))
+            .find(|p| p.is_dir())
+            .unwrap();
+        assert!(!stage.join("folder").exists());
         assert_eq!(fs::read(stage.join("mine"))?, b"keep");
         assert_eq!(fs::read(stage.join("replace"))?, b"foreign");
+        fs::remove_dir_all(root)?;
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "live master script"]
+    fn fresh_script() -> Result<()> {
+        let old = semver::Version::new(1, 0, 0);
+        let github = script_from_github(&old)?.context("GitHub")?;
+        let archive = script_from_archive(&old)?.context("dl.bw-p.net")?;
+        println!(
+            "{:?} {:?}",
+            script_version(&github),
+            script_version(&archive)
+        );
+        let root = std::env::temp_dir().join(format!("sfrp-script-{}", std::process::id()));
+        let path = root.join("moonloader/sfrp.lua");
+        fs::create_dir_all(path.parent().unwrap())?;
+        refresh_script(&root)?;
+        assert!(!path.exists());
+        fs::write(&path, "local VERSION = \"1.0.0\"\n")?;
+        refresh_script(&root)?;
+        assert!(fs::read(&path)? == github);
+        // A newer local script is not rolled back.
+        let newer = "local VERSION = \"999.0.0\"\n";
+        fs::write(&path, newer)?;
+        refresh_script(&root)?;
+        assert_eq!(fs::read_to_string(&path)?, newer);
         fs::remove_dir_all(root)?;
         Ok(())
     }
@@ -903,9 +1008,15 @@ mod tests {
         fs::create_dir(base)?;
         let dest = base.join("GTA_CORP");
         let job = Job::begin(base, dest.clone())?;
-        fs::copy("work/game.zip", job.part())?;
+        let url = crate::install::asset().url;
+        fs::copy(
+            Path::new("work").join(url.rsplit('/').next().unwrap()),
+            job.part(),
+        )?;
         let root = game(&job, &|_, _| {}, &Control::default())?;
-        job.finish(base, true)?;
+        assert!(Job::pending(base).unwrap().completed());
+        job.finalize(base)?;
+        assert!(Job::pending(base).is_none());
         assert!(!newer_build(&root));
         fs::write(root.join(".sfrp-build"), "older")?;
         assert!(newer_build(&root));
@@ -928,13 +1039,13 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("sfrp-cli-{}", std::process::id()));
         fs::create_dir(&dir)?;
         let root = dir.as_path();
-        samp_cli(root, &|_, _| {})?;
-        let exe = omp(root, &|_, _| {})?;
+        samp_cli(root, &|_, _| {}, &Control::default())?;
+        let exe = omp(root, &|_, _| {}, &Control::default())?;
         let mut part = File::create(exe.with_extension("part"))?;
         std::io::copy(&mut File::open(&exe)?.take(1000000), &mut part)?;
         drop(part);
         fs::remove_file(exe)?;
-        omp(root, &|_, _| {})?;
+        omp(root, &|_, _| {}, &Control::default())?;
         fs::remove_dir_all(dir)?;
         Ok(())
     }

@@ -28,12 +28,12 @@ struct Events {
 }
 #[derive(Deserialize, Serialize)]
 struct Post {
-    #[serde(default)]
-    brentwood: bool,
     id: u64,
     text: String,
     published_at: i64,
-    cover: Option<String>,
+    // Older caches used "cover" and could contain posts from another channel.
+    #[serde(rename = "picture")]
+    cover: String,
     #[serde(skip)]
     texture: Lazy<TextureHandle>,
 }
@@ -58,20 +58,16 @@ fn request<'a, T: Send + Sync + 'static>(
 }
 
 fn fetch(url: &str) -> anyhow::Result<Vec<u8>> {
-    let load = |url: &str, timeout| -> anyhow::Result<Vec<u8>> {
-        let response = hosts::direct()?.get(url).timeout(timeout).send()?;
-        hosts::binary(&response)?;
-        let mut data = Vec::new();
-        response.take(5_000_001).read_to_end(&mut data)?;
-        anyhow::ensure!(data.len() <= 5_000_000 && image::guess_format(&data).is_ok());
-        Ok(data)
-    };
-    if let Some(url) = hosts::site_image(url) {
-        hosts::fallback(&url, load)
-    } else {
-        anyhow::ensure!(hosts::telegram_image(url));
-        load(url, Duration::from_secs(12))
-    }
+    anyhow::ensure!(hosts::telegram_image(url) || hosts::site_image(url));
+    let response = hosts::direct()?
+        .get(url)
+        .timeout(Duration::from_secs(12))
+        .send()?;
+    hosts::binary(&response)?;
+    let mut data = Vec::new();
+    response.take(5_000_001).read_to_end(&mut data)?;
+    anyhow::ensure!(data.len() <= 5_000_000 && image::guess_format(&data).is_ok());
+    Ok(data)
 }
 
 fn cover_texture(ctx: &Context, url: &str) -> anyhow::Result<TextureHandle> {
@@ -145,7 +141,7 @@ impl Feed {
                 if old
                     .texture
                     .get()
-                    .is_some_and(|t| matches!(t.get(), Some(Some(_))))
+                    .is_some_and(|t| !matches!(t.get(), Some(None)))
                 {
                     post.texture = old.texture.clone();
                 }
@@ -199,9 +195,8 @@ impl Feed {
             }
         });
         for post in &mut self.posts {
-            if let Some(url) = post.cover.clone() {
-                request(&post.texture, ctx, move |ctx| cover_texture(ctx, &url));
-            }
+            let url = post.cover.clone();
+            request(&post.texture, ctx, move |ctx| cover_texture(ctx, &url));
             let title = post.parts().0;
             if !title.chars().any(char::is_lowercase) {
                 // Keep Latin names and short abbreviations such as ПК intact.
@@ -376,11 +371,6 @@ impl Post {
             date.format("%H:%M")
         )
     }
-    fn has_cover(&self) -> bool {
-        self.cover
-            .as_deref()
-            .is_some_and(|url| hosts::telegram_image(url) || hosts::site_image(url).is_some())
-    }
     fn paint_cover(&self, ui: &Ui, rect: Rect) {
         if let Some(Some(image)) = self.texture.get().and_then(|slot| slot.get()) {
             let size = image.size_vec2();
@@ -450,7 +440,7 @@ impl Post {
 
     fn open(&self, ui: &Ui) {
         ui.ctx()
-            .open_url(OpenUrl::new_tab(hosts::post(self.brentwood, self.id)));
+            .open_url(OpenUrl::new_tab(format!("{CHANNEL}/{}", self.id)));
     }
 
     fn show(&self, ui: &mut Ui, art: &Art, order: usize) {
