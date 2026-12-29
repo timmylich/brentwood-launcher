@@ -1,6 +1,6 @@
 """Generate the release key once, or sign a built launcher."""
 from pathlib import Path
-import hashlib, json, sys, tomllib
+import hashlib, json, re, sys, tomllib
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 key = Path("signing.key")
@@ -27,6 +27,9 @@ else:
         binary = checked_binary(Path(sys.argv[2]))
         if binary[:6] != b"\x7fELF\x02\x01" or binary[18:20] != b"\x3e\x00":
             sys.exit("Expected x86_64 Linux ELF")
+        # Installed launchers update in place, so older distributions must keep working.
+        if max(int(v) for v in re.findall(rb"GLIBC_2\.(\d+)", binary)) > 28:
+            sys.exit("Linux binary needs glibc newer than 2.28")
     elif sys.argv[1:]:
         sys.exit("Usage: sign.py [--linux PATH]")
     private = Ed25519PrivateKey.from_private_bytes(key.read_bytes())

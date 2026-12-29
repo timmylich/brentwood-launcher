@@ -36,7 +36,7 @@ Extract the Linux tarball to a user-writable location with `mkdir -p ~/.local &&
 
 Use an X11 or Wayland desktop with OpenGL and a desktop portal for the folder picker. Install Wine with support for 32-bit Windows programs. Настройки → Лаунчер detects `wine` on PATH and accepts absolute paths for the runner and prefix. The default prefix is the wine subdirectory of the config directory. For Proton, select the executable named `proton` and specify the compatdata directory containing `pfx`. The Steam path defaults to `~/.steam/steam` or set `STEAM_COMPAT_CLIENT_INSTALL_PATH`. Keep the Wine Z: mapping to the Linux root. The launcher monitors the selected gta_sa.exe mapping through /proc. Stop sends SIGTERM to that process. Window detection and launch.log diagnostics described above are Windows-specific.
 
-Build on x86_64 Linux with Rust stable and a C toolchain (Ubuntu build-essential). Run `cargo test --release --locked`, `cargo build --release --locked`, then `python3 package_linux.py` with Python 3.11+. Set `TMPDIR` to a writable directory with 3.2 GiB free to run the local archive test.
+Build on x86_64 Linux with Rust stable and a C toolchain (Ubuntu build-essential). Run `cargo test --release --locked`, `cargo build --release --locked`, then `python3 package_linux.py` with Python 3.11+. For a public release take the tarball from GitHub Actions: it is linked against glibc 2.28, and sign.py refuses a newer requirement. Set `TMPDIR` to a writable directory with 3.2 GiB free to run the local archive test.
 
 ## Windows build and package
 
