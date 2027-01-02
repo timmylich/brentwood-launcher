@@ -28,9 +28,9 @@ OutFile "dist\BWP-Setup.exe"
 InstallDir "$LOCALAPPDATA\SFRP"
 RequestExecutionLevel user
 AllowSkipFiles off
-VIProductVersion "1.1.3.0"
+VIProductVersion "1.2.0.0"
 VIAddVersionKey "ProductName" "Brentwood Project"
-VIAddVersionKey "FileVersion" "1.1.3"
+VIAddVersionKey "FileVersion" "1.2.0"
 VIAddVersionKey "FileDescription" "Установка Brentwood Project"
 VIAddVersionKey "LegalCopyright" "Brentwood Project"
 !define MUI_ICON "assets\sfrp.ico"
@@ -107,7 +107,7 @@ Section
      Delete "$SMPROGRAMS\SFRP.lnk"
  ${EndIf}
  WriteRegStr HKCU "${UNKEY}" "DisplayName" "Brentwood Project"
- WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "1.1.3"
+ WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "1.2.0"
  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\sfrp.exe"
  WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  System::Call 'kernel32::CloseHandle(p r8)'

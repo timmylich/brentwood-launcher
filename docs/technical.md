@@ -30,11 +30,15 @@ While the game is running, Остановить asks for confirmation before ter
 
 For startup diagnostics, launch.log records file checks, IPv4 lookup, helper preparation and exit, game window detection and total launch time. Play checks the selected executables and bundled script files. The full game ZIP is verified only during installation.
 
+## Graphics
+
+The window is drawn with OpenGL 2.1. If that fails to start, the launcher restarts itself with a software renderer (src/software.rs), which needs no graphics driver. `opengl-start.txt` in the profile directory is written before OpenGL starts and removed after the first frames, so a driver that crashes the process also leads to the software renderer on the next launch. The choice holds until the launcher version changes or the file is deleted. `--software` and `--opengl` force either renderer. A profile that cannot be written always uses the software renderer.
+
 ## Linux
 
-Extract the Linux tarball to a user-writable location with `mkdir -p ~/.local && tar -xzf sfrp-1.1.3-linux-x86_64.tar.gz -C ~/.local`. Run `~/.local/bin/sfrp`. The desktop entry expects `~/.local/bin` on the desktop session's PATH. Keep the name `sfrp` for binary updates. Config and launch helpers live under `$XDG_CONFIG_HOME/sfrp` (default `~/.config/sfrp`).
+Extract the Linux tarball to a user-writable location with `mkdir -p ~/.local && tar -xzf sfrp-1.2.0-linux-x86_64.tar.gz -C ~/.local`. Run `~/.local/bin/sfrp`. The desktop entry expects `~/.local/bin` on the desktop session's PATH. Keep the name `sfrp` for binary updates. Config and launch helpers live under `$XDG_CONFIG_HOME/sfrp` (default `~/.config/sfrp`).
 
-Use an X11 or Wayland desktop with OpenGL and a desktop portal for the folder picker. Install Wine with support for 32-bit Windows programs. Настройки → Лаунчер detects `wine` on PATH and accepts absolute paths for the runner and prefix. The default prefix is the wine subdirectory of the config directory. For Proton, select the executable named `proton` and specify the compatdata directory containing `pfx`. The Steam path defaults to `~/.steam/steam` or set `STEAM_COMPAT_CLIENT_INSTALL_PATH`. Keep the Wine Z: mapping to the Linux root. The launcher monitors the selected gta_sa.exe mapping through /proc. Stop sends SIGTERM to that process. Window detection and launch.log diagnostics described above are Windows-specific.
+Use an X11 or Wayland desktop and a desktop portal for the folder picker. Install Wine with support for 32-bit Windows programs. Настройки → Лаунчер detects `wine` on PATH and accepts absolute paths for the runner and prefix. The default prefix is the wine subdirectory of the config directory. For Proton, select the executable named `proton` and specify the compatdata directory containing `pfx`. The Steam path defaults to `~/.steam/steam` or set `STEAM_COMPAT_CLIENT_INSTALL_PATH`. Keep the Wine Z: mapping to the Linux root. The launcher monitors the selected gta_sa.exe mapping through /proc. Stop sends SIGTERM to that process. Window detection and launch.log diagnostics described above are Windows-specific.
 
 Build on x86_64 Linux with Rust stable and a C toolchain (Ubuntu build-essential). Run `cargo test --release --locked`, `cargo build --release --locked`, then `python3 package_linux.py` with Python 3.11+. For a public release take the tarball from GitHub Actions: it is linked against glibc 2.28, and sign.py refuses a newer requirement. Set `TMPDIR` to a writable directory with 3.2 GiB free to run the local archive test.
 

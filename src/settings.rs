@@ -35,7 +35,7 @@ impl Section {
     }
 }
 
-fn number_field(ui: &mut Ui) {
+pub(crate) fn number_field(ui: &mut Ui) {
     let widgets = &mut ui.visuals_mut().widgets;
     for (state, border) in [
         (&mut widgets.inactive, LINE),
@@ -1226,12 +1226,11 @@ impl Launcher {
         let mut saved = false;
         let mut picture = false;
         group(ui, |ui| {
-            let r = slider(ui, "Затемнение фона лаунчера", &mut self.profile.dim);
+            let (r, commit) = slider(ui, "Затемнение фона лаунчера", &mut self.profile.dim);
             self.preview = r.dragged();
-            saved |= r.drag_stopped() || r.clicked();
+            saved = commit;
             divider(ui);
-            let r = slider(ui, "Затемнение экрана загрузки", &mut self.profile.load_dim);
-            picture = r.drag_stopped() || r.clicked();
+            (_, picture) = slider(ui, "Затемнение экрана загрузки", &mut self.profile.load_dim);
             loading_preview(ui, &self.art, self.profile.load_dim);
             ui.add_space(16.);
         });

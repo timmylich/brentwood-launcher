@@ -288,8 +288,14 @@ pub fn backdrop(ui: &Ui, art: &Art, window: Rect, home: f32, dim: u8) {
     ui.painter().add(mesh);
 }
 
-/// Percent slider. The value changes while dragging, save it on `drag_stopped` or a click.
-pub fn slider(ui: &mut Ui, label: &str, value: &mut u8) -> Response {
+// Escape clears focus at the start of the pass, before Launcher handles navigation.
+pub fn cancelling_percent(ctx: &Context) -> bool {
+    let id = ctx.data(|d| d.get_temp::<Id>("percent-edit".into()));
+    id.is_some_and(|id| ctx.memory(|m| m.had_focus_last_frame(id) || m.has_focus(id)))
+}
+
+/// Track response for the live preview, and whether to persist the value.
+pub fn slider(ui: &mut Ui, label: &str, value: &mut u8) -> (Response, bool) {
     let r = space(ui, 54.);
     single(
         ui,
@@ -303,6 +309,28 @@ pub fn slider(ui: &mut Ui, label: &str, value: &mut u8) -> Response {
         r.right_center() - vec2(296., 3.),
         r.right_center() + vec2(-76., 3.),
     );
+    let mut field = ui.new_child(
+        UiBuilder::new()
+            .id_salt(label)
+            .max_rect(Rect::from_center_size(
+                r.right_center() - vec2(37., 0.),
+                vec2(54., 32.),
+            ))
+            .layout(Layout::centered_and_justified(Direction::LeftToRight)),
+    );
+    crate::settings::number_field(&mut field);
+    field.style_mut().drag_value_text_style = TextStyle::Button;
+    let before = *value;
+    let edit = field.add(
+        DragValue::new(value)
+            .range(0..=100)
+            .suffix("%")
+            .update_while_editing(false),
+    );
+    if edit.has_focus() {
+        ui.data_mut(|d| d.insert_temp("percent-edit".into(), edit.id));
+    }
+    let commit = edit.drag_stopped() || (before != *value && !edit.dragged());
     let response = ui
         .interact(
             track.expand2(vec2(10., 16.)),
@@ -324,15 +352,8 @@ pub fn slider(ui: &mut Ui, label: &str, value: &mut u8) -> Response {
     ui.painter().rect_filled(filled, 3, ACCENT);
     ui.painter()
         .circle_filled(filled.right_center(), 8. + over, WHITE);
-    text(
-        ui,
-        r.right_center() - vec2(20., 0.),
-        Align2::RIGHT_CENTER,
-        &format!("{value}%"),
-        font(SEMI, 14.),
-        TEXT2,
-    );
-    response
+    let commit = commit || response.drag_stopped() || response.clicked();
+    (response, commit)
 }
 
 /// Sample of the loading screen with the chosen shade.

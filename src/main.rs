@@ -16,6 +16,7 @@ mod screens;
 mod settings;
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
 mod shell;
+mod software;
 mod ui;
 mod window;
 use anyhow::Result;
@@ -91,6 +92,7 @@ fn preserve_invalid_profile() -> Result<()> {
 }
 
 struct Launcher {
+    gl_warmup: u8,
     home: PathBuf,
     exe: PathBuf,
     profile: Profile,
@@ -136,7 +138,6 @@ struct Launcher {
 }
 impl Launcher {
     fn new(ctx: &egui::Context, home: PathBuf, applying: Option<String>) -> Result<Self> {
-        fs::create_dir_all(&home)?;
         let mut exe = std::env::current_exe()?;
         let mut update_error = None;
         if let Some(expected) = applying {
@@ -205,6 +206,7 @@ impl Launcher {
             .map_or(0., |job| job.saved() as f32 / install::asset().size as f32);
         let crash_reports = crashes::list(&home);
         let mut launcher = Self {
+            gl_warmup: 0,
             #[cfg(windows)]
             window: window::Window::init(&home),
             home,
@@ -354,6 +356,15 @@ impl Launcher {
 impl eframe::App for Launcher {
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
         use egui::{Event, Key};
+        // Called once per frame, even when egui requests multiple layout passes.
+        if self.gl_warmup > 0 {
+            self.gl_warmup -= 1;
+            if self.gl_warmup == 0 {
+                let _ = fs::remove_file(self.home.join(GL_MARKER));
+            } else {
+                ctx.request_repaint();
+            }
+        }
         if self.dialog.is_some()
             || ctx.memory(|m| m.any_popup_open())
             || ctx
@@ -402,6 +413,12 @@ impl eframe::App for Launcher {
         self.store()
     }
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.frame(ctx);
+    }
+}
+
+impl Launcher {
+    fn frame(&mut self, ctx: &egui::Context) {
         if Instant::now() >= self.next {
             self.next = Instant::now() + Duration::from_secs(300);
             let tx = self.tx.clone();
@@ -577,7 +594,8 @@ impl eframe::App for Launcher {
                     }
                 )
             })
-        }) {
+        }) && !ui::cancelling_percent(ctx)
+        {
             self.back(ctx);
         }
         if ctx.input(|i| i.viewport().close_requested()) && self.busy {
@@ -593,17 +611,64 @@ impl eframe::App for Launcher {
         self.render(ctx);
     }
 }
-fn main() -> eframe::Result {
+const GL_MARKER: &str = "opengl-start.txt";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn try_gl(marker: &std::path::Path, software: bool, opengl: bool) -> bool {
+    if software || (!opengl && fs::read_to_string(marker).is_ok_and(|v| v == VERSION)) {
+        return false;
+    }
+    // Without a writable marker a crashing driver could prevent every launch.
+    fs::write(marker, VERSION).is_ok() || opengl
+}
+
+#[test]
+fn renderer_retries_after_upgrade_or_override() -> Result<()> {
+    let marker = std::env::temp_dir().join(format!("sfrp-gl-{}", std::process::id()));
+    assert!(!try_gl(&marker, true, false));
+    assert!(!marker.exists());
+    assert!(try_gl(&marker, false, false));
+    assert!(!try_gl(&marker, false, false));
+    assert!(try_gl(&marker, false, true));
+    assert!(!try_gl(&marker, true, true));
+    fs::write(&marker, "0.0.0")?;
+    assert!(try_gl(&marker, false, false));
+    assert!(!try_gl(&marker.join("unwritable"), false, false));
+    fs::remove_file(marker)?;
+    Ok(())
+}
+
+fn main() {
+    if let Err(error) = run() {
+        let message = format!(
+            "Не удалось открыть окно лаунчера в программном режиме. Перезапустите компьютер и попробуйте снова в локальном сеансе рабочего стола. Если ошибка повторится, передайте этот текст поддержке.\n\n{error:#}"
+        );
+        eprintln!("{message}");
+        rfd::MessageDialog::new()
+            .set_title(window::TITLE)
+            .set_description(message)
+            .set_level(rfd::MessageLevel::Error)
+            .show();
+    }
+}
+
+fn run() -> Result<()> {
     let Some(home) = shell::home() else {
         return Ok(());
     };
     let mut args = std::env::args_os().skip(1);
-    let applying = args
-        .next()
-        .filter(|a| a == "--apply-update")
-        .and_then(|_| args.next()?.into_string().ok());
+    let (mut software, mut opengl, mut applying) = (false, false, None);
+    while let Some(arg) = args.next() {
+        if arg == "--apply-update" {
+            applying = args.next().and_then(|s| s.into_string().ok());
+        } else if arg == "--software" {
+            software = true;
+        } else if arg == "--opengl" {
+            opengl = true;
+        }
+    }
     let _ = fs::create_dir_all(&home);
-    let _instance = match shell::instance(&home, applying.is_some()) {
+    let instance = match shell::instance(&home, applying.is_some()) {
         Ok(lock) => Some(lock),
         Err(e) if shell::busy(&e) => return Ok(()),
         Err(_) => None, // A read-only profile must still be usable.
@@ -611,6 +676,7 @@ fn main() -> eframe::Result {
     #[cfg(windows)]
     window::set_app_id();
     let viewport = egui::ViewportBuilder::default()
+        .with_title(window::TITLE)
         .with_icon(
             eframe::icon_data::from_png_bytes(include_bytes!("../assets/sfrp.png"))
                 .expect("Embedded Brentwood taskbar icon"),
@@ -620,22 +686,39 @@ fn main() -> eframe::Result {
         .with_resizable(true)
         .with_decorations(false)
         .with_maximize_button(true);
-    let result = eframe::run_native(
-        window::TITLE,
-        eframe::NativeOptions {
-            viewport,
-            centered: true,
-            #[cfg(windows)]
-            window_builder: Some(Box::new(window::fit_work_area)),
-            ..Default::default()
-        },
-        Box::new(move |cc| Ok(Box::new(Launcher::new(&cc.egui_ctx, home, applying)?))),
-    );
-    #[cfg(windows)]
-    if let Err(error) = &result {
-        rfd::MessageDialog::new().set_title(window::TITLE)
-            .set_description(format!("Не удалось открыть окно. Установите драйвер видеокарты с поддержкой OpenGL 2.1 или новее.\n{error}"))
-            .set_level(rfd::MessageLevel::Error).show();
+    let marker = home.join(GL_MARKER);
+    // The staged executable renames itself only after a window exists. Keep
+    // this one-shot handoff independent of drivers, even a native GL crash.
+    if applying.is_some() || !try_gl(&marker, software, opengl) {
+        return std::panic::catch_unwind(|| software::run(viewport, home, applying))
+            .unwrap_or_else(|_| anyhow::bail!("Ошибка программной отрисовки"));
     }
-    result
+
+    let result = std::panic::catch_unwind(|| {
+        eframe::run_native(
+            window::TITLE,
+            eframe::NativeOptions {
+                viewport,
+                centered: true,
+                #[cfg(windows)]
+                window_builder: Some(Box::new(window::fit_work_area)),
+                ..Default::default()
+            },
+            Box::new(move |cc| {
+                let mut launcher = Launcher::new(&cc.egui_ctx, home, None)?;
+                launcher.gl_warmup = 3;
+                Ok(Box::new(launcher))
+            }),
+        )
+    });
+    if matches!(result, Ok(Ok(()))) {
+        let _ = fs::remove_file(marker);
+        return Ok(());
+    }
+    let _ = fs::write(marker, VERSION);
+    drop(instance);
+    std::process::Command::new(std::env::current_exe()?)
+        .arg("--software")
+        .spawn()?;
+    Ok(())
 }
